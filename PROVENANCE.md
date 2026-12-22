@@ -17,6 +17,7 @@ This repository starts with a fresh initial commit and intentionally contains no
 
 - 2026-12-22: added English / Simplified Chinese language switching (settings, menus, stat labels and settings-page text) in `KinetikStats.cs`, `KinetikStats.csproj` and `lang/zh-CN.json`. The in-app update check points at this repository instead of upstream, so it cannot pull v6 builds.
 - 2026-12-22: renamed the project and GitHub repository to **RavenVitals**. README title, badges and links, user-facing app titles and messages, the update source and the Simplified Chinese language pack now use the new name. The executable, registry keys, data folders, scheduled task names, shortcut and backup file names keep their original `KinetikStats` / `Kinetik Stats` identifiers for compatibility with existing installs. The application icon and existing screenshots are still upstream v5.0.4 assets.
+- 2026-12-22: released **RavenVitals 1.0.0**, the first independent release. The app version numbering starts at 1.0.0; the imported source remains Kinetik Stats v5.0.4.
 - The remaining imported C# source files are unmodified from upstream v5.0.4.
 
 This repository is not affiliated with or endorsed by the original author.

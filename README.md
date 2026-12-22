@@ -21,7 +21,7 @@ Every stat can be switched on or off, reordered, restyled and grouped with divid
 
 ![RavenVitals on the taskbar, one-line layout with dividers](screenshots/v3.2/bar-one-line.png)
 
-**Source version: v5.0.4.** [Build it from source](#building-from-source), or download a published build from [Releases](../../releases/latest).
+**Version 1.0.0.** [Download it from Releases](../../releases/latest), or [build from source](#building-from-source).
 
 ## Contents
 
@@ -309,6 +309,12 @@ On PCs with more than one GPU (for example, a desktop card plus the processor's 
 - Ping uses ICMP, which some networks and servers block. If it always shows the warning colour, try another address such as `8.8.8.8`.
 
 ## Version history
+
+### RavenVitals 1.0.0
+
+- First independent release, based on Kinetik Stats v5.0.4.
+- English / Simplified Chinese language switch in **Settings → General → Language** (restart required).
+- Renamed to RavenVitals. Existing `KinetikStats` executable and data identifiers stay for compatibility, and in-app updates now come from this repository.
 
 The entries below are the upstream **Kinetik Stats** version history. Changes made in this fork are recorded in [PROVENANCE.md](PROVENANCE.md).
 

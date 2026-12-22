@@ -1,3 +1,13 @@
+# RavenVitals v1.0.0
+
+First independent release, based on Kinetik Stats v5.0.4.
+
+- **English / 简体中文:** switch languages in **Settings → General → Language**, then restart.
+- **New name:** the app and repository are now **RavenVitals**. Existing `KinetikStats` executable, settings and data identifiers stay for compatibility, so settings and history carry over.
+- **Update source:** in-app updates now point to this repository, not upstream.
+
+---
+
 # Kinetik Stats v5.0.4
 
 Settings now stays tidy on big screens.
