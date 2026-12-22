@@ -1,4 +1,4 @@
-// Shared suite support. GPL-3.0-or-later. Synced into each standalone source folder by sync.py.
+// Shared support for RavenVitals. GPL-3.0-or-later.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -11,7 +11,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 
-namespace KinetikSuite
+namespace RavenVitalsSuite
 {
     public static class Hashes
     {
@@ -59,21 +59,21 @@ namespace KinetikSuite
         public static void Update(string path, string expectedRevision, Func<TextDocument, string> edit)
         {
             path = Path.GetFullPath(path);
-            var mutexName = "Kinetik.Edit." + Hashes.Of(Encoding.UTF8.GetBytes(path.ToUpperInvariant()));
+            var mutexName = "RavenVitals.Edit." + Hashes.Of(Encoding.UTF8.GetBytes(path.ToUpperInvariant()));
             using (var mutex = new Mutex(false, mutexName))
             {
                 bool held = false;
                 try
                 {
                     try { held = mutex.WaitOne(5000); } catch (AbandonedMutexException) { held = true; }
-                    if (!held) throw new IOException("Another Kinetik app is editing this note. Try again.");
+                    if (!held) throw new IOException("Another app is editing this note. Try again.");
                     var doc = TextDocument.Read(path);
                     if (!string.IsNullOrEmpty(expectedRevision) && expectedRevision != doc.Revision)
                         throw new IOException("The note changed in another editor. Refresh and select the task again.");
                     var text = edit(doc);
                     if (text == null || text == doc.Text) return;
-                    var temp = path + ".kinetik-" + Guid.NewGuid().ToString("N") + ".tmp";
-                    var recoveryDir = Path.Combine(Path.GetDirectoryName(path), ".kinetik-recovery");
+                    var temp = path + ".rv-" + Guid.NewGuid().ToString("N") + ".tmp";
+                    var recoveryDir = Path.Combine(Path.GetDirectoryName(path), ".rv-recovery");
                     Directory.CreateDirectory(recoveryDir);
                     var recovery = Path.Combine(recoveryDir, Path.GetFileName(path) + "." + Guid.NewGuid().ToString("N") + ".bak");
                     try
@@ -311,7 +311,7 @@ namespace KinetikSuite
             }
             catch { return false; }
         }
-        static bool ValidId(string id) { return Regex.IsMatch(id, @"^Kinetik(?:Calendar|Clock|Dock|Feeds|Focus|Hub|Notes|Screen|Weather)?$"); }
+        static bool ValidId(string id) { return id == "RavenVitals"; }
         public static bool Replace(string file, IEnumerable<string> ids)
         {
             var keys = ids.Distinct().ToArray();
@@ -326,7 +326,7 @@ namespace KinetikSuite
                 var l = line.Trim(); if (!l.StartsWith("[")) continue;
                 if (!keys.Any(id => l.Equals("[HKEY_CURRENT_USER\\Software\\" + id + "]", StringComparison.OrdinalIgnoreCase) || l.StartsWith("[HKEY_CURRENT_USER\\Software\\" + id + "\\", StringComparison.OrdinalIgnoreCase))) return false;
             }
-            var recovery = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Kinetik", "Recovery", "registry-" + Guid.NewGuid().ToString("N"));
+            var recovery = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RavenVitals", "Recovery", "registry-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(recovery);
             var incoming = Path.Combine(recovery, "incoming.reg"); File.WriteAllBytes(incoming, bytes);
             var existed = new List<string>();
@@ -364,7 +364,7 @@ namespace KinetikSuite
             var id = assembly.GetName().Name.Replace(".new", "").Replace(".check", "");
             if (!ValidId(id)) return;
             using (var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\" + id)) if (key == null) return;
-            var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Kinetik", "Recovery");
+            var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RavenVitals", "Recovery");
             Directory.CreateDirectory(directory);
             var file = Path.Combine(directory, id + "-invalid-" + Guid.NewGuid().ToString("N") + ".reg");
             if (!Run("export \"HKCU\\Software\\" + id + "\" \"" + file + "\" /y"))
@@ -453,8 +453,7 @@ namespace KinetikSuite
         }
     }
 
-    // How every Kinetik app's own windows, menus and dialogs look: a theme and an accent colour picked once (in
-    // Kinetik or the Hub) for the whole suite. Widget themes are separate; this is only the app around them.
+    // How RavenVitals' own windows, menus and dialogs look: a theme and an accent colour. Widget themes are separate.
     public sealed class Look
     {
         public string Name;
@@ -462,7 +461,7 @@ namespace KinetikSuite
         // Page, sidebar, card, card under the mouse, text box, hairline, text, secondary text, accent, text on the accent, warning, good.
         public System.Drawing.Color Bg, Nav, Card, Hover, Field, Border, Text, Sub, Accent, OnAccent, Warn, Good;
 
-        public const string Key = @"Software\Kinetik Suite";
+        public const string Key = @"Software\RavenVitals\Theme";
         public const string Auto = "Match Windows", WindowsAccent = "Windows accent";
         public static readonly string[] Themes = { Auto, "Graphite", "OLED black", "Midnight", "Nord", "Mocha", "Forest", "Light", "Paper" };
         public static readonly string[] Accents = { "Sky", "Violet", "Mint", "Amber", "Rose", "Coral", WindowsAccent };
@@ -495,7 +494,7 @@ namespace KinetikSuite
 
         static Look current;
         static int readAt;
-        // Re-read every couple of seconds at most, so a theme picked in another Kinetik app shows up here too.
+        // Re-read every couple of seconds at most, so theme changes are picked up here too.
         public static Look Current
         {
             get
@@ -620,7 +619,7 @@ namespace KinetikSuite
             if (control.IsHandleCreated) apply(); else control.HandleCreated += (s, e) => apply();
         }
 
-        // "App theme" for any app's right-click menu: every theme and accent, ticked as chosen. Picking one changes every Kinetik app.
+        // "App theme" for the right-click menu: every theme and accent, ticked as chosen. Picking one changes every RavenVitals window.
         public static System.Windows.Forms.ToolStripMenuItem MenuItem(Action changed)
         {
             var menu = new System.Windows.Forms.ToolStripMenuItem("App theme");
@@ -738,7 +737,7 @@ namespace KinetikSuite
         public override System.Drawing.Color CheckPressedBackground { get { return l.Hover; } }
     }
 
-    // Controls in the Kinetik apps' theme, for settings windows and dialogs, in place of Windows' own checkbox,
+    // Controls in the RavenVitals theme, for settings windows and dialogs, in place of Windows' own checkbox,
     // button and drop-down, which stay light whatever the theme.
     static class Paths
     {
@@ -838,7 +837,7 @@ namespace KinetikSuite
         }
     }
 
-    // A settings row. Rows one after another join into one rounded card split by hairlines, as in Kinetik's settings.
+    // A settings row. Rows one after another join into one rounded card split by hairlines, as in RavenVitals' settings.
     public class CardRow : System.Windows.Forms.Panel
     {
         bool first = true, last = true;
@@ -889,7 +888,7 @@ namespace KinetikSuite
         }
     }
 
-    // A settings window in the style of Kinetik Stats' own: a sidebar of pages, the page's title and what it's for, and
+    // A settings window in the style of RavenVitals' own: a sidebar of pages, the page's title and what it's for, and
     // rows of switches, drop-downs and buttons that join into cards. Each app gives it its pages.
     public class SettingsWindow : System.Windows.Forms.Form
     {
@@ -932,7 +931,7 @@ namespace KinetikSuite
 
             public void Switch(string title, string desc, bool value, Action<bool> set)
             {
-                var sw = new KinetikSuite.Switch(value, w.k);
+                var sw = new RavenVitalsSuite.Switch(value, w.k);
                 sw.Changed += (s, e) => set(sw.On);
                 Row(title, desc, sw);
             }
@@ -1021,7 +1020,7 @@ namespace KinetikSuite
                 var g = e.Graphics; var lk = Look.Current;
                 g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
                 if (logo != null) g.DrawImage(logo, new System.Drawing.Rectangle(S(20), S(24), S(26), S(26)));
-                string top = app.StartsWith("Kinetik ") ? "Kinetik" : app, second = app.StartsWith("Kinetik ") ? app.Substring(8) : "";
+                string top = app.StartsWith("RavenVitals ") ? "RavenVitals" : app, second = app.StartsWith("RavenVitals ") ? app.Substring(8) : "";
                 System.Windows.Forms.TextRenderer.DrawText(g, top, UI(12.5f, System.Drawing.FontStyle.Bold), new System.Drawing.Point(S(54), S(18)), lk.Text, System.Windows.Forms.TextFormatFlags.NoPadding);
                 if (second != "") System.Windows.Forms.TextRenderer.DrawText(g, second, UI(9f), new System.Drawing.Point(S(55), S(40)), lk.Sub, System.Windows.Forms.TextFormatFlags.NoPadding);
                 System.Windows.Forms.TextRenderer.DrawText(g, "v" + version, UI(8.5f), new System.Drawing.Point(S(22), nav.Height - S(32)), lk.Sub, System.Windows.Forms.TextFormatFlags.NoPadding);
@@ -1220,7 +1219,7 @@ namespace KinetikSuite
                 list.Add(new Page { Name = "General", Glyph = "general", Sub = "The app theme, startup and backups.", Build = b =>
                 {
                     b.Section("App theme");
-                    b.Choice("Theme", "Every Kinetik app's windows and menus", Look.Themes, Math.Max(0, Array.IndexOf(Look.Themes, Look.SavedTheme)), i => { Look.Save(Look.Themes[i], null); b.Refresh(); b.w.Recolour(); }, 180);
+                    b.Choice("Theme", "RavenVitals' windows and menus", Look.Themes, Math.Max(0, Array.IndexOf(Look.Themes, Look.SavedTheme)), i => { Look.Save(Look.Themes[i], null); b.Refresh(); b.w.Recolour(); }, 180);
                     b.Choice("Accent colour", null, Look.Accents, Math.Max(0, Array.IndexOf(Look.Accents, Look.SavedAccent)), i => { Look.Save(null, Look.Accents[i]); b.Refresh(); b.w.Recolour(); }, 180);
                     if (RunAtStartup != null) { b.Section("Startup"); b.Switch("Run at startup", "Starts when you sign in to Windows", RunAtStartup(), SetRunAtStartup); }
                     if (BackUp != null)
@@ -1233,7 +1232,7 @@ namespace KinetikSuite
                 {
                     b.Section(Title);
                     b.Row("Version", null, new System.Windows.Forms.Label { Text = Version, AutoSize = true, ForeColor = Look.Current.Text, BackColor = Look.Current.Card, Font = b.w.UI(10f) });
-                    b.Row(Blurb ?? "One of the Kinetik apps", "Free software under the GNU General Public License v3", null);
+                    b.Row(Blurb ?? "RavenVitals", "Free software under the GNU General Public License v3", null);
                 } });
                 return list;
             }
@@ -1333,14 +1332,14 @@ namespace KinetikSuite
         // Opt-in CSV timing makes the proposed benchmark reproducible without claiming gains.
         public static void Measure(string app, Action trim)
         {
-            if (Environment.GetEnvironmentVariable("KINETIK_SKIP_TRIM") == "1") return;
-            if (Environment.GetEnvironmentVariable("KINETIK_MEASURE_TRIM") != "1") { trim(); return; }
+            if (Environment.GetEnvironmentVariable("RAVENVITALS_SKIP_TRIM") == "1") return;
+            if (Environment.GetEnvironmentVariable("RAVENVITALS_MEASURE_TRIM") != "1") { trim(); return; }
             var watch = System.Diagnostics.Stopwatch.StartNew();
             long before = GC.GetTotalMemory(false); trim(); watch.Stop();
             try
             {
                 bool admin = new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent()).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);
-                var dir = Path.Combine(Environment.GetFolderPath(admin ? Environment.SpecialFolder.ProgramFiles : Environment.SpecialFolder.LocalApplicationData), "Kinetik", "Diagnostics"); Directory.CreateDirectory(dir);
+                var dir = Path.Combine(Environment.GetFolderPath(admin ? Environment.SpecialFolder.ProgramFiles : Environment.SpecialFolder.LocalApplicationData), "RavenVitals", "Diagnostics"); Directory.CreateDirectory(dir);
                 File.AppendAllText(Path.Combine(dir, "memory-trim.csv"), DateTime.UtcNow.ToString("o") + "," + app + "," + before + "," + GC.GetTotalMemory(false) + "," + watch.Elapsed.TotalMilliseconds.ToString(CultureInfo.InvariantCulture) + "\r\n");
             }
             catch { }

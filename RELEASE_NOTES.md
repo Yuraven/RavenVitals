@@ -3,9 +3,10 @@
 First independent release, based on Kinetik Stats v5.0.4.
 
 - **English / 简体中文:** switch languages in **Settings → General → Language**, then restart.
-- **New name:** the app, repository, executable, project files, registry, data folders, startup task, shortcut, backup file and release asset are now **RavenVitals**. Existing `KinetikStats` settings and history carry over on first start.
+- **New name:** the app, repository, executable, project files, registry, data folders, startup task, shortcut, backup file, companion interface and release asset are now **RavenVitals**.
+- **Independent by design:** no KinetikStats/Kinetik settings, `.kinetik` files, tasks or shortcuts are imported, and there is no theme/companion/focus linking to Kinetik apps. Settings and profile files use `.rv`.
 - **Update source:** in-app updates now point to this repository, not upstream.
-- **Coming from a KinetikStats build:** download `RavenVitals.zip`, extract it beside the old copy and run `RavenVitals.exe` once. Settings, history, startup entry, shortcut and data move to the new names. If Run at startup as administrator was on, run it once as administrator to replace the old elevated task and installed copy. The old `KinetikStats.exe` can then be deleted.
+- **Removing an older KinetikStats install:** remove its old startup task, desktop shortcut and executable yourself before using RavenVitals.
 
 ---
 

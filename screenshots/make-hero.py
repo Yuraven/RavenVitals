@@ -50,15 +50,15 @@ for name, y, scale in (("overlay-text.png", 462, 0.74), ("bar-one-line.png", 560
 d = ImageDraw.Draw(bg)
 icon = Image.open(HERE.parent / "icon.png").convert("RGBA").resize((104, 104), Image.LANCZOS)
 bg.alpha_composite(icon, (62, 60))
-d.text((186, 52), "Kinetik Stats", font=font("segoeuib.ttf", 66), fill=(242, 242, 245))
+d.text((186, 52), "RavenVitals", font=font("segoeuib.ttf", 66), fill=(242, 242, 245))
 d.text((189, 136), "Taskbar system monitor and FPS overlay", font=font("segoeui.ttf", 26), fill=(196, 196, 206))
-d.text((189, 174), "for Windows 11 and 10  ·  one of the Kinetik apps", font=font("segoeuil.ttf", 21), fill=(146, 146, 158))
+d.text((189, 174), "for Windows 11 and 10", font=font("segoeuil.ttf", 21), fill=(146, 146, 158))
 f = font("segoeui.ttf", 24)
 for i, line in enumerate(["CPU / GPU temperature, usage and power",
                           "FPS, 1% lows and frame-time graph",
                           "Screen time, timeline and crash reports",
                           "Desktop widget, overlay and live dashboard",
-                          "Themes shared by every Kinetik app"]):
+                          "Themes for RavenVitals windows and menus"]):
     y = 238 + i * 42
     d.ellipse((72, y + 9, 84, y + 21), fill=ORANGE)
     d.text((100, y), line, font=f, fill=(230, 230, 236))

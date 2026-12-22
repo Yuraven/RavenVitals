@@ -11,7 +11,7 @@
 
 **RavenVitals** is a free, open-source system monitor for the Windows 11 and Windows 10 taskbar, with a game overlay and an FPS counter. It shows live **CPU and GPU temperature, usage, clock speed and power draw**, **RAM**, **network upload and download speed**, **ping**, **disk activity**, and **Bluetooth headphone and controller battery levels**, right next to the system tray.
 
-RavenVitals is based on the v5.0.4 source tree of **Kinetik Stats** from the Kinetik suite. It is an independent project and does not include the other Kinetik apps. The application's own executable, registry keys, startup task, shortcut, data folders, backup file and update asset now use the RavenVitals name; earlier `KinetikStats` / `Kinetik Stats` settings and data are carried over on first start.
+RavenVitals is based on the v5.0.4 source tree of **Kinetik Stats** from the Kinetik suite. It is an independent project and does not include or link to the other Kinetik apps. All of its own identifiers use the RavenVitals name. It deliberately does not import `KinetikStats` / `Kinetik` settings, `.kinetik` settings files, tasks or shortcuts, and it does not share theme, companion or focus interfaces with Kinetik apps. Settings files now use `.rv`.
 
 For gaming, its always-on-top **FPS overlay** shows the frame rate with **1% lows**, a **frame-time graph**, **render latency** and the **base frame rate before DLSS or FSR frame generation**, for DirectX, Vulkan and OpenGL games, without hooking into them. There's also a desktop widget with live graphs, notifications when your PC runs hot, and benchmark recording to CSV.
 
@@ -201,7 +201,7 @@ Two pages in Settings that help answer "what changed?" and "why did that crash?"
 
 **Settings → Theme** sets how RavenVitals' own windows, menus and hover cards look: **Match Windows**, Graphite, OLED black, Midnight, Nord, Mocha, Forest, Light or Paper, with a Sky, Violet, Mint, Amber, Rose or Coral accent, or your Windows accent colour. The title bar follows the theme too.
 
-The theme is shared with the other Kinetik apps (the Hub, Calendar, Clock, Dock, Feeds, Focus, Notes and Weather), so picking it once changes them all. Each app's right-click menu also has **App theme**.
+The theme applies to RavenVitals' own windows and menus. Its right-click menu also has **App theme** for changing it quickly.
 
 ![The Theme page in Settings](screenshots/v5.0/settings-theme.png) Widgets keep their own themes, which now include **OLED black** and **Mocha**, plus **Match app theme**, which follows the app theme and accent colour.
 
@@ -222,7 +222,7 @@ RavenVitals can tell you when something needs attention, using Windows' own noti
 
 It's portable, with no installer: one exe, with the LibreHardwareMonitor library that reads CPU temperature and AMD / Intel GPUs built in. (If you turn on Run at startup as administrator, RavenVitals copies itself to `C:\Program Files\RavenVitals`, so the elevated startup task runs a copy only admins can change.) Settings are saved in the registry at `HKCU\Software\RavenVitals`.
 
-**Updating:** from a RavenVitals build, use **Settings → About → Check for updates**, which installs the new version for you. If you are coming from a `KinetikStats` build, the identifier change means a manual first move: exit the old app, download `RavenVitals.zip`, extract it beside the old copy and run `RavenVitals.exe` once. Settings, history, startup entry, shortcut and data carry over automatically; if run at startup as administrator was on, run it once as administrator so the old elevated task and installed copy are replaced. The old `KinetikStats.exe` and the `lib` folder earlier versions needed can then be deleted.
+**Updating:** from a RavenVitals build, use **Settings → About → Check for updates**, which installs the new version for you. Or exit, extract the new zip over your old folder and run it again. RavenVitals does not import `KinetikStats` settings, `.kinetik` files, tasks or shortcuts. If you have an older KinetikStats install, remove its old startup task, shortcut and executable yourself. The `lib` folder earlier versions needed can be deleted.
 
 Windows SmartScreen may warn you because the exe isn't code-signed. Click **More info → Run anyway**.
 
@@ -314,7 +314,7 @@ On PCs with more than one GPU (for example, a desktop card plus the processor's 
 
 - First independent release, based on Kinetik Stats v5.0.4.
 - English / Simplified Chinese language switch in **Settings → General → Language** (restart required).
-- Renamed to RavenVitals throughout, including the executable, project files, registry, data folders, startup task, shortcut, backup file and release asset. Existing `KinetikStats` settings and history migrate on first start, and in-app updates now come from this repository.
+- Renamed to RavenVitals throughout, including the executable, project files, registry, data folders, startup task, shortcut, backup file and release asset. It does not import `KinetikStats` settings or `.kinetik` files, and in-app updates now come from this repository.
 
 The entries below are the upstream **Kinetik Stats** version history. Changes made in this fork are recorded in [PROVENANCE.md](PROVENANCE.md).
 

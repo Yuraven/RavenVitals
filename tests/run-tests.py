@@ -16,12 +16,12 @@ args = parser.parse_args()
 tests = Path(__file__).resolve().parent
 app = tests.parent
 root = args.workspace.resolve() if args.workspace else app
-sources = [p for p in root.rglob('Kinetik*.cs') if 'Old Versions' not in p.parts and 'Diagnostics' not in p.parts and '.git' not in p.parts]
+sources = [p for p in root.rglob('RavenVitals*.cs') if 'Old Versions' not in p.parts and 'Diagnostics' not in p.parts and '.git' not in p.parts]
 modules = ['using System; using System.Collections.Generic; using System.Linq; using System.IO; using System.Text; using System.Text.RegularExpressions; using System.Globalization; using System.Drawing; using Microsoft.Win32; using System.Windows.Forms;']
 cases = []
 for source in sources:
     text = source.read_text()
-    if source.stem == 'KinetikCalendar':
+    if source.stem == 'RavenVitalsCalendar':
         modules.append('class Feed {}\n' + text[text.index('class CalEvent\n'):text.index('// ======================================================================= Demo')])
         cases.append('''var recurrence = typeof(Ics).GetMethod("Recur", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
 var occurrences = (IEnumerable<DateTime>)recurrence.Invoke(null, new object[] { new DateTime(2024,1,31,9,0,0), "FREQ=DAILY;BYMONTHDAY=-1;COUNT=3", TimeZoneInfo.Utc, new DateTime(2024,4,1) });
@@ -30,19 +30,19 @@ var until = (IEnumerable<DateTime>)recurrence.Invoke(null, new object[] { new Da
 Check(until.Count() == 2, "actual Calendar last-day UNTIL is inclusive");
 var positive = (IEnumerable<DateTime>)recurrence.Invoke(null, new object[] { new DateTime(2025,1,1,9,0,0), "FREQ=DAILY;BYMONTHDAY=1;COUNT=2", TimeZoneInfo.Utc, new DateTime(2025,4,1) });
 Check(positive.Count() == 2, "actual Calendar positive month-day retained");''')
-    elif source.stem == 'KinetikNotes':
+    elif source.stem == 'RavenVitalsNotes':
         regex = re.search(r'^    static readonly Regex TaskLineRx.*$', text, re.M).group(0)
         methods = text[text.index('    public static bool Toggle('):text.index('    // Opens a note')]
         modules.append('class NotesProbe {\n' + regex + '\n' + methods + '\n}')
         cases.append('''var note = Path.Combine(root, "notes-task.md"); File.WriteAllText(note, "- [ ] A\\n- [ ] B\\n");
-var revision = KinetikSuite.TextDocument.Read(note).Revision;
+var revision = RavenVitalsSuite.TextDocument.Read(note).Revision;
 File.WriteAllText(note, "- [ ] inserted\\n- [ ] A\\n- [ ] B\\n");
 Check(!NotesProbe.Toggle(note, 1, revision) && !File.ReadAllText(note).Contains("[x]"), "actual Notes stale line cannot tick a different task");
-revision = KinetikSuite.TextDocument.Read(note).Revision;
+revision = RavenVitalsSuite.TextDocument.Read(note).Revision;
 Check(NotesProbe.Toggle(note, 2, revision) && File.ReadAllText(note).Contains("[x] B"), "actual Notes current revision ticks intended task");
-revision = KinetikSuite.TextDocument.Read(note).Revision;
+revision = RavenVitalsSuite.TextDocument.Read(note).Revision;
 Check(NotesProbe.SetMeta(note, revision, "pinned", "true") && File.ReadAllText(note).StartsWith("---\\npinned: true\\n---\\n"), "actual Notes metadata uses safe edit");''')
-    elif source.stem == 'KinetikFocus':
+    elif source.stem == 'RavenVitalsFocus':
         modules.append('class Settings { public string TasksFolder; public int TaskScanLimit = 1000; }\n' + text[text.index('class TaskItem {'):text.index('// ======================================================================= The log')])
         cases.append('''var folder = Path.Combine(root, "focus"); Directory.CreateDirectory(folder); Directory.CreateDirectory(Path.Combine(folder, "Templates"));
 File.WriteAllText(Path.Combine(folder, "Templates", "template.md"), "- [ ] template task\\n");
@@ -54,7 +54,7 @@ Check(Tasks.Tick(selected.File, selected.Line, selected.Text, selected.Revision)
 Reject(() => Tasks.Tick(selected.File, selected.Line, selected.Text, selected.Revision), "actual Focus rejects obsolete task revision");''')
 modules.append('namespace System.Windows.Forms { enum MessageBoxButtons { OK } enum MessageBoxIcon { Information, Warning } static class MessageBox { public static void Show(string text, string title, MessageBoxButtons buttons, MessageBoxIcon icon) {} } }')
 modules.append('partial class SuiteCoreTests { static partial void SourceCases(string root) {\n' + '\n'.join(cases) + '\n} }')
-with tempfile.TemporaryDirectory(prefix='kinetik-tests-') as directory:
+with tempfile.TemporaryDirectory(prefix='ravenvitals-tests-') as directory:
     temp = Path(directory)
     generated = temp / 'AppAlgorithms.cs'; generated.write_text('\n'.join(modules))
     core = tests / 'SuiteCoreTests.cs'

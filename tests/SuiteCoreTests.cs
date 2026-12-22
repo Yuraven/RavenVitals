@@ -7,7 +7,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Threading;
-using KinetikSuite;
+using RavenVitalsSuite;
 
 partial class SuiteCoreTests
 {
@@ -19,7 +19,7 @@ partial class SuiteCoreTests
     static partial void SourceCases(string root);
     static int Main()
     {
-        var root = Path.Combine(Path.GetTempPath(), "Kinetik-regression-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(root);
+        var root = Path.Combine(Path.GetTempPath(), "RavenVitals-regression-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(root);
         try
         {
             var path = Path.Combine(root, "note.md");
@@ -30,7 +30,7 @@ partial class SuiteCoreTests
                 SafeEdit.Update(path, before.Revision, doc => doc.Text.Replace("[ ]", "[x]"));
                 var after = TextDocument.Read(path);
                 Check(after.Text == "# Note\r\n- [x] task\r\n" && after.Encoding.CodePage == encoding.CodePage && after.Bytes.Take(encoding.GetPreamble().Length).SequenceEqual(encoding.GetPreamble()), "edit preserves encoding/BOM/CRLF " + encoding.WebName);
-                Check(Directory.GetFiles(Path.Combine(root, ".kinetik-recovery")).Any(f => File.ReadAllBytes(f).SequenceEqual(before.Bytes)), "previous note bytes recoverable " + encoding.WebName);
+                Check(Directory.GetFiles(Path.Combine(root, ".rv-recovery")).Any(f => File.ReadAllBytes(f).SequenceEqual(before.Bytes)), "previous note bytes recoverable " + encoding.WebName);
             }
             File.WriteAllText(path, "old\n"); var old = TextDocument.Read(path); File.WriteAllText(path, "external\n");
             Reject(() => SafeEdit.Update(path, old.Revision, d => "wrong"), "stale revision rejected");
@@ -109,10 +109,10 @@ partial class SuiteCoreTests
         try
         {
             var url = "http://127.0.0.1:" + port + "/";
-            Check(Http.Text(url, 100, "KinetikTests", CancellationToken.None, 2000) == "hello", "bounded HTTP success");
-            Reject(() => Http.Get(url, 100, "KinetikTests", CancellationToken.None, 2000), "oversized response rejected");
+            Check(Http.Text(url, 100, "RavenVitalsTests", CancellationToken.None, 2000) == "hello", "bounded HTTP success");
+            Reject(() => Http.Get(url, 100, "RavenVitalsTests", CancellationToken.None, 2000), "oversized response rejected");
             var watch = System.Diagnostics.Stopwatch.StartNew();
-            Reject(() => Http.Get(url, 100, "KinetikTests", CancellationToken.None, 200), "stalled body cancelled");
+            Reject(() => Http.Get(url, 100, "RavenVitalsTests", CancellationToken.None, 200), "stalled body cancelled");
             Check(watch.ElapsedMilliseconds < 1500, "overall HTTP deadline enforced");
         }
         finally { listener.Stop(); server.Join(2000); }

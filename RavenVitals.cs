@@ -1,4 +1,4 @@
-// Kinetik: a stats overlay that sits on the taskbar, left of the tray.
+// RavenVitals: a stats overlay that sits on the taskbar, left of the tray.
 // Shows network speed and ping, CPU (usage, clock, temp, power, per-core), RAM and commit, GPU (usage, temp, clock,
 // fan, VRAM, power), disk activity / throughput / free space, processes, uptime, and battery levels of the PC and
 // connected Bluetooth devices. Every item can be reordered, given its own icon and colour, and split into groups
@@ -12,7 +12,8 @@
 // option) any later version. It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
 // without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the LICENSE
 // file or <https://www.gnu.org/licenses/> for details.
-// Modified 2026-12-22: added English / Simplified Chinese language switching and renamed the app to RavenVitals (see PROVENANCE.md).
+// Modified 2026-12-22/23: added English / Simplified Chinese language switching, renamed the app to RavenVitals and
+// removed the remaining legacy integration/compatibility layer (see PROVENANCE.md).
 #nullable disable
 using System;
 using System.Collections.Generic;
@@ -45,7 +46,7 @@ using Microsoft.Win32;
 [assembly: AssemblyFileVersion("1.0.0.0")]
 [assembly: AssemblyInformationalVersion("1.0.0")]
 // Every native DLL this app imports by name (user32, wlanapi, nvml…) is loaded from System32 only, never from the
-// exe's folder or the current directory, so a planted DLL next to Kinetik can't hijack it.
+// exe's folder or the current directory, so a planted DLL next to RavenVitals can't hijack it.
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 
 // ======================================================================= Languages
@@ -105,7 +106,6 @@ static class Loc
 class Settings
 {
     public const string Key = @"Software\RavenVitals";
-    public static readonly string[] LegacyKeys = { @"Software\KinetikStats", @"Software\Kinetik", @"Software\PCStatsBar" }; // previous name, before 4.0, and before 2.0
     public const int CurrentVersion = 2;
     public int SettingsVersion = CurrentVersion;
     public string Language = "en"; // "en" or "zh-CN"; restart to apply
@@ -406,7 +406,7 @@ class Settings
 
     public void Save()
     {
-        if (Unreadable || KinetikSuite.RegistryFiles.CannotSave) return;
+        if (Unreadable || RavenVitalsSuite.RegistryFiles.CannotSave) return;
         Sanitize();
         using (var k = Registry.CurrentUser.CreateSubKey(Key))
             foreach (var f in Fields())
@@ -730,7 +730,7 @@ class FpsMeter
             if (err != 0) { session = 0; Error = err == 5 ? "needs admin" : "couldn't start (error " + err + ")"; return false; }
         }
         finally { Marshal.FreeHGlobal(p); }
-        if (!exitHooked) { exitHooked = true; AppDomain.CurrentDomain.ProcessExit += (s, e) => Stop(); } // the session would otherwise outlive Kinetik
+        if (!exitHooked) { exitHooked = true; AppDomain.CurrentDomain.ProcessExit += (s, e) => Stop(); } // the session would otherwise outlive RavenVitals
 
         var dxgi = Dxgi; var d3d9 = D3d9; var krnl = DxgKrnl;
         EnableTraceEx2(session, ref dxgi, 1, 4, 0x2, 0, 0, IntPtr.Zero);       // "Events" keyword: Present start / stop
@@ -2305,7 +2305,6 @@ static class Stats
 static class Program
 {
     public const string AppName = "RavenVitals", ExeName = AppName + ".exe";
-    public static readonly string[] LegacyNames = { "KinetikStats", "Kinetik", "PCStatsBar" }; // startup entries and tasks of earlier versions
     public static readonly bool IsAdmin = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
 
     // LibreHardwareMonitor reads CPU temperature and power through the PawnIO kernel driver.
@@ -2327,9 +2326,7 @@ static class Program
         GCSettings.LatencyMode = GCLatencyMode.Batch;
         try { SetDefaultDllDirectories(0x800); } catch { } // LOAD_LIBRARY_SEARCH_SYSTEM32
         Updates.CleanUp();
-        if (RunUnderNewName(args)) return;
         bool created;
-        MigrateLegacy();
         string signal = AppName + (args.Contains("--dashboard") ? ".Dashboard" : ".Show");
         Mutex held;
         try { held = new Mutex(true, AppName, out created); }
@@ -2362,7 +2359,7 @@ static class Program
                 string page = si + 1 < args.Length && !args[si + 1].StartsWith("--") ? args[si + 1] : null;
                 bar.Load += (s, e) => bar.BeginInvoke((Action)(() => bar.OpenSettings(page)));
             }
-            using (new KinetikSuite.Shutdown(AppName, Quit))
+            using (new RavenVitalsSuite.Shutdown(AppName, Quit))
                 Application.Run(bar);
         }
     }
@@ -2375,60 +2372,9 @@ static class Program
         try { File.AppendAllText(Path.Combine(Path.GetTempPath(), "RavenVitals.log"), DateTime.Now + " " + e + Environment.NewLine); } catch { }
     }
 
-    // "RavenVitals settings.kinetik" next to the exe: a backup that stays with the app folder, so it survives a
-    // Windows reinstall as long as the folder is kept. Earlier names are carried over by CarryData.
-    public static string FolderBackup { get { return Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), "RavenVitals settings.kinetik"); } }
-    static string LegacyFolderBackup { get { return Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), "Kinetik Stats settings.kinetik"); } }
-    static string OlderFolderBackup { get { return Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), "Kinetik settings.kinetik"); } }
-
-    // An executable from an earlier name copies itself to RavenVitals.exe beside it and starts that instead, so the
-    // app, its startup entry and its taskbar name all use the RavenVitals name from then on.
-    static bool RunUnderNewName(string[] args)
-    {
-        var me = Application.ExecutablePath;
-        var name = Path.GetFileName(me);
-        if (!name.Equals("Kinetik.exe", StringComparison.OrdinalIgnoreCase) && !name.Equals("KinetikStats.exe", StringComparison.OrdinalIgnoreCase)) return false;
-        try
-        {
-            var target = Path.Combine(Path.GetDirectoryName(me), ExeName);
-            Version mine, theirs;
-            if (!File.Exists(target) || !Version.TryParse(FileVersionInfo.GetVersionInfo(target).FileVersion, out theirs) ||
-                (Version.TryParse(FileVersionInfo.GetVersionInfo(me).FileVersion, out mine) && (mine > theirs || (mine == theirs && Sha256(me) != Sha256(target)))))
-                File.Copy(me, target, true);
-            Process.Start(new ProcessStartInfo(target, string.Join(" ", args.Select(a => "\"" + a.Replace("\"", "") + "\""))) { UseShellExecute = false });
-            return true;
-        }
-        catch (Exception e) { Log(e); return false; } // can't write here: keep running under the old name
-    }
-
-    // Moves a file or folder from its pre-4.0 place to its new one, unless the new one already exists.
-    static void Carry(string from, string to)
-    {
-        try
-        {
-            if (Directory.Exists(from) && !Directory.Exists(to)) { Directory.CreateDirectory(Path.GetDirectoryName(to)); Directory.Move(from, to); }
-            else if (File.Exists(from) && !File.Exists(to)) { Directory.CreateDirectory(Path.GetDirectoryName(to)); File.Move(from, to); }
-        }
-        catch (Exception e) { Log(e); }
-    }
-
-    // Carry data from previous app names into the RavenVitals locations. Recovery and Diagnostics in
-    // %LocalAppData%\Kinetik belong to the shared Kinetik suite and stay there.
-    static void CarryData()
-    {
-        string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-        string documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-        Carry(Path.Combine(local, "KinetikStats", "Timeline.json"), PcHistoryPath);
-        Carry(Path.Combine(local, "Kinetik", "Timeline.json"), PcHistoryPath);
-        Carry(Path.Combine(local, "KinetikStats", "ScreenTime"), ScreenTime.Dir);
-        Carry(Path.Combine(local, "Kinetik", "ScreenTime"), ScreenTime.Dir);
-        Carry(Path.Combine(roaming, "KinetikStats", "Profiles"), Profiles.Dir);
-        Carry(Path.Combine(roaming, "Kinetik", "Profiles"), Profiles.Dir);
-        Carry(Path.Combine(documents, "Kinetik Stats"), GameWatch.DataDir);
-        Carry(Path.Combine(documents, "Kinetik"), GameWatch.DataDir);
-        Carry(LegacyFolderBackup, FolderBackup);
-        Carry(OlderFolderBackup, FolderBackup);
-    }
+    // "RavenVitals settings.rv" next to the exe: a backup that stays with the app folder, so it survives a
+    // Windows reinstall as long as the folder is kept.
+    public static string FolderBackup { get { return Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), "RavenVitals settings.rv"); } }
     static string PcHistoryPath { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RavenVitals", "Timeline.json"); } }
 
     // A fresh Windows has no saved settings ("Order" is always written by Settings.Save), so offer the folder backup.
@@ -2454,7 +2400,7 @@ static class Program
     }
 
     // Returns memory the app no longer needs to Windows (after startup, closing Settings, or unloading sensors).
-    public static void TrimMemory() { KinetikSuite.MemoryPolicy.Measure(AppName, TrimMemoryCore); }
+    public static void TrimMemory() { RavenVitalsSuite.MemoryPolicy.Measure(AppName, TrimMemoryCore); }
 
     static void TrimMemoryCore()
     {
@@ -2509,10 +2455,10 @@ static class Program
     }
 
     // ---- Startup.
-    // Elevated startup (needed for CPU temperature) is a logon task that runs Kinetik as admin with no UAC prompt.
+    // Elevated startup (needed for CPU temperature) is a logon task that runs RavenVitals as admin with no UAC prompt.
     // The exe that task runs must be somewhere only admins can change; otherwise any program running as the user
     // could replace it, or drop a DLL beside it, and get admin rights at the next sign-in. So elevated startup always
-    // runs a copy installed in Program Files. Without admin rights, startup uses the Run key and Kinetik starts
+    // runs a copy installed in Program Files. Without admin rights, startup uses the Run key and RavenVitals starts
     // unelevated. Tasks are managed through the Task Scheduler API: no schtasks.exe, and no temporary XML file that
     // another program could swap before it's read.
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -2554,71 +2500,8 @@ static class Program
 
     public static bool TaskExists() { return TaskCommand(AppName) != null; }
 
-    // One-time move from the previous names: copies settings, swaps startup entries, and carries data over.
-    // Deleting the old elevated logon task needs admin, so that part waits until Kinetik runs as administrator.
-    public static void MigrateLegacy()
-    {
-        try
-        {
-            // Settings: copied from the newest old key there is, once.
-            if (Registry.CurrentUser.OpenSubKey(Settings.Key) == null)
-                foreach (var legacy in Settings.LegacyKeys)
-                    using (var old = Registry.CurrentUser.OpenSubKey(legacy))
-                        if (old != null)
-                        {
-                            using (var k = Registry.CurrentUser.CreateSubKey(Settings.Key))
-                                foreach (var n in old.GetValueNames()) k.SetValue(n, old.GetValue(n), old.GetValueKind(n));
-                            break;
-                        }
-            CarryData();
-            using (var k = Registry.CurrentUser.CreateSubKey(Settings.Key))
-            {
-                if (Convert.ToInt32(k.GetValue("StartupMovedToRavenVitals", 0)) == 1) return;
-                // Startup: the old Run entries and logon tasks go, and run at startup is set up again under the new name.
-                // Deleting an old elevated task needs admin, so until RavenVitals runs as administrator it's left to start the old copy.
-                bool wanted = false, oldTask = false;
-                foreach (var name in LegacyNames)
-                {
-                    using (var run = Registry.CurrentUser.CreateSubKey(RunKey))
-                        if (run.GetValue(name) != null) { run.DeleteValue(name, false); wanted = true; }
-                    if (TaskCommand(name) != null)
-                    {
-                        if (IsAdmin) { DeleteTask(name); wanted = true; }
-                        else oldTask = true;
-                    }
-                }
-                if (oldTask) return;
-                if (wanted) SetStartup(true);
-                RemoveLegacyInstall();
-                k.SetValue("StartupMovedToRavenVitals", 1);
-            }
-        }
-        catch { }
-    }
-
-    // Copies earlier names kept in Program Files for their elevated startup tasks: only their own files go.
-    static void RemoveLegacyInstall()
-    {
-        if (!IsAdmin) return;
-        var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
-        foreach (var oldName in new[] { "Kinetik", "KinetikStats" })
-        {
-            var dir = Path.Combine(programFiles, oldName);
-            if (!Directory.Exists(dir) || SamePath(Path.GetDirectoryName(Application.ExecutablePath), dir)) continue;
-            try
-            {
-                foreach (var exe in new[] { "Kinetik.exe", "KinetikStats.exe" }) { var f = Path.Combine(dir, exe); if (File.Exists(f)) File.Delete(f); }
-                var lib = Path.Combine(dir, "lib");
-                foreach (var name in OldLibs) { var f = Path.Combine(lib, name + ".dll"); if (File.Exists(f)) File.Delete(f); }
-                if (Directory.Exists(lib) && !Directory.EnumerateFileSystemEntries(lib).Any()) Directory.Delete(lib);
-                if (!Directory.EnumerateFileSystemEntries(dir).Any()) Directory.Delete(dir);
-            }
-            catch (Exception e) { Log(e); }
-        }
-    }
-
     // Runs at every start with admin rights: moves an elevated startup task that points at an unprotected exe
-    // (from Kinetik 2.0.0 and earlier) onto the Program Files copy, and keeps that copy up to date.
+    // (from RavenVitals 2.0.0 and earlier) onto the Program Files copy, and keeps that copy up to date.
     static void HardenStartup()
     {
         if (!IsAdmin) return;
@@ -2845,7 +2728,7 @@ class StatsBar : Form
     public readonly Sampler Sampler;
     public readonly GameWatch Watch;
     Snapshot watched;
-    readonly ContextMenuStrip menu = KinetikSuite.MenuFocus.Attach(new ContextMenuStrip());
+    readonly ContextMenuStrip menu = RavenVitalsSuite.MenuFocus.Attach(new ContextMenuStrip());
     readonly ToolTip tip = new ToolTip { InitialDelay = 400, ShowAlways = true };
     string lastTip = "";
     SettingsForm settingsForm;
@@ -2860,7 +2743,6 @@ class StatsBar : Form
         Loc.Use(Cfg.Language);
         Theme.Migrate(Cfg.AppBackground);
         Theme.Use();
-        Shortcuts.MigrateLegacyDesktop(Cfg.TrayStyle);
         PcHistory.Start(() => Cfg.TrackChanges);
         ScreenTime.Start(() => Cfg.TrackScreenTime);
 
@@ -2895,7 +2777,7 @@ class StatsBar : Form
         menu.Items.Add(profilesItem);
         menu.Opening += (s, e) =>
         {
-            Theme.Use(); // the Kinetik apps' theme may have changed in another app
+            Theme.Use(); // pick up theme changes
             barItem.Checked = Cfg.ShowBar;
             widgetItem.Checked = Cfg.WidgetShow; unlockItem.Visible = Cfg.WidgetShow && Cfg.WidgetLocked;
             overlayItem.Checked = Cfg.OverlayShow || Watch.AutoOverlay; overlayItem.ShortcutKeyDisplayString = Cfg.OverlayHotkey ? "Ctrl+Shift+F10" : null;
@@ -2969,7 +2851,7 @@ class StatsBar : Form
         displayOff = off;
     }
 
-    // Launching Kinetik again (e.g. from the desktop shortcut) signals one of these events, and the running copy opens
+    // Launching RavenVitals again (e.g. from the desktop shortcut) signals one of these events, and the running copy opens
     // Settings, or with --dashboard, the dashboard.
     void ListenForShow()
     {
@@ -2992,7 +2874,7 @@ class StatsBar : Form
         t.Start();
     }
 
-    // A named event this user can signal even from a copy without admin rights: an elevated Kinetik's objects would
+    // A named event this user can signal even from a copy without admin rights: an elevated RavenVitals' objects would
     // otherwise be out of reach (Windows doesn't let a normal process write to a higher-integrity one).
     static EventWaitHandle Signal(string name)
     {
@@ -3050,7 +2932,7 @@ class StatsBar : Form
     double trayPhase; DateTime trayAt = DateTime.UtcNow;
 
     // Turns the logo's ring in the tray, faster the busier the CPU is.
-    // ---- Optional taskbar button, so Kinetik shows as a running app. Clicking it opens Settings.
+    // ---- Optional taskbar button, so RavenVitals shows as a running app. Clicking it opens Settings.
     TaskbarButtonForm taskButton;
 
     void SyncTaskbarButton()
@@ -4191,7 +4073,7 @@ class StatsBar : Form
 }
 
 // ======================================================================= Safe file writes
-// Session logs, benchmarks and profiles are written while Kinetik may be running as administrator, into folders
+// Session logs, benchmarks and profiles are written while RavenVitals may be running as administrator, into folders
 // the user's own programs can change. Refusing links stops one of those programs redirecting an admin write onto
 // a protected file.
 static class SafeFile
@@ -4256,7 +4138,7 @@ class GameWatch
 {
     readonly StatsBar bar;
     Settings c { get { return bar.Cfg; } }
-    // Documents\Kinetik: Sessions.csv, and recorded benchmarks in Benchmarks.
+    // Documents\RavenVitals: Sessions.csv, and recorded benchmarks in Benchmarks.
     public static string DataDir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "RavenVitals"); } }
     public static string BenchDir { get { return Path.Combine(DataDir, "Benchmarks"); } }
 
@@ -4330,7 +4212,7 @@ class GameWatch
         Alerts(s, now);
     }
 
-    // Saves the game session in progress, e.g. when Kinetik exits before the game does.
+    // Saves the game session in progress, e.g. when RavenVitals exits before the game does.
     public void Shutdown()
     {
         StopRecording();
@@ -4347,9 +4229,6 @@ class GameWatch
         try
         {
             string path = Path.Combine(DataDir, "Sessions.csv");
-            // Test builds kept the log in AppData\Local\Kinetik; carry those sessions over once.
-            string old = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Kinetik", "Sessions.csv");
-            if (!File.Exists(path) && File.Exists(old)) { SafeFile.Write(path, File.ReadAllText(old)); try { File.Delete(old); } catch { } }
             bool fresh = !File.Exists(path);
             using (var w = SafeFile.Append(path))
             {
@@ -4373,7 +4252,7 @@ class GameWatch
         catch { }
     }
 
-    // ---- benchmark recording: every sample to a CSV file in Documents\Kinetik\Benchmarks
+    // ---- benchmark recording: every sample to a CSV file in Documents\RavenVitals\Benchmarks
     StreamWriter writer; string recordPath; int rows; double recFpsSum; int recFpsCount;
     public bool IsRecording { get { return writer != null; } }
 
@@ -4449,30 +4328,8 @@ class GameWatch
         return (now - since).TotalSeconds >= secs;
     }
 
-    // Kinetik Focus writes when the focus session it's running ends; until then the alerts wait, and any that still
-    // apply come after it. Read at most every few seconds.
-    DateTime quietChecked = DateTime.MinValue; bool quiet;
-    bool FocusQuiet(DateTime now)
-    {
-        if ((now - quietChecked).TotalSeconds < 5) return quiet;
-        quietChecked = now;
-        quiet = false;
-        try
-        {
-            using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\KinetikFocus"))
-            {
-                var v = k == null ? null : k.GetValue("QuietUntil") as string;
-                DateTime until;
-                quiet = v != null && DateTime.TryParse(v, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out until) && until.ToUniversalTime() > DateTime.UtcNow;
-            }
-        }
-        catch { }
-        return quiet;
-    }
-
     void Alerts(Snapshot s, DateTime now)
     {
-        if (FocusQuiet(now)) return;
         if (c.AlertTemps)
         {
             if (Held(ref cpuHotSince, !double.IsNaN(s.CpuTemp) && s.CpuTemp >= c.WarnCpuTemp, now, 30) && Due("cpu", 10, now))
@@ -4729,7 +4586,7 @@ class MirrorBar : Form
 }
 
 // Now playing in the taskbar's left corner (StatsBar.SyncCorner). Click to play or pause, middle-click for the next
-// track, scroll to change track, hover for the Now playing card; right-click opens Kinetik's menu like the bar.
+// track, scroll to change track, hover for the Now playing card; right-click opens RavenVitals' menu like the bar.
 class MediaCorner : MirrorBar
 {
     readonly StatsBar owner;
@@ -4944,10 +4801,10 @@ class MediaCard : Form
 }
 
 // ======================================================================= Sharing readings with companion apps
-// A companion app (like Kinetik Screen, for USB sensor panels) reads Kinetik's readings instead of measuring
-// everything again. It checks in under HKCU\Software\Kinetik\Companion with the stats it needs; while it has done
-// so in the last 30 seconds, Kinetik measures those stats and writes each sample to a shared memory block that
-// only this Windows account can read. Kinetik never reads anything back from it.
+// A companion app (for example, a USB sensor panel driver) reads RavenVitals' readings instead of measuring
+// everything again. It checks in under HKCU\Software\RavenVitals\Companion with the stats it needs; while it has done
+// so in the last 30 seconds, RavenVitals measures those stats and writes each sample to a shared memory block that
+// only this Windows account can read. RavenVitals never reads anything back from it.
 sealed class MapSecurity : System.Security.AccessControl.ObjectSecurity<System.IO.MemoryMappedFiles.MemoryMappedFileRights>
 {
     public MapSecurity() : base(false, System.Security.AccessControl.ResourceType.KernelObject) { }
@@ -4956,8 +4813,8 @@ sealed class MapSecurity : System.Security.AccessControl.ObjectSecurity<System.I
 
 static class StatsShare
 {
-    public const string MapName = "Local\\Kinetik.Stats";
-    public const string CompanionKey = @"Software\Kinetik\Companion";
+    public const string MapName = "Local\\RavenVitals.Stats";
+    public const string CompanionKey = @"Software\RavenVitals\Companion";
     const int Size = 1 << 16;
 
     static System.IO.MemoryMappedFiles.MemoryMappedFile map;
@@ -4999,7 +4856,7 @@ static class StatsShare
         {
             if (map == null)
             {
-                // This account may read it. Elevated, Kinetik writes through the Administrators group, so programs running
+                // This account may read it. Elevated, RavenVitals writes through the Administrators group, so programs running
                 // as the account (not elevated) can't change it; otherwise the account itself needs to write.
                 var sec = new MapSecurity();
                 var rw = System.IO.MemoryMappedFiles.MemoryMappedFileRights.ReadWrite;
@@ -5057,7 +4914,7 @@ static class StatsShare
     static long readSeq;
     public static bool InGame;
 
-    // The newest sample, or null when Kinetik hasn't written one since the last call (or isn't running).
+    // The newest sample, or null when RavenVitals hasn't written one since the last call (or isn't running).
     public static Snapshot Read()
     {
         try
@@ -5107,7 +4964,7 @@ static class StatsShare
         return s;
     }
 
-    // Checks in with Kinetik: "I'm here, and these are the stats I need".
+    // Checks in with RavenVitals: "I'm here, and these are the stats I need".
     public static void CheckIn(IEnumerable<string> ids)
     {
         try
@@ -5565,7 +5422,7 @@ static class WebDash
         return "http://" + host + ":" + c.WebPort + "/?k=" + c.WebKey;
     }
 
-    // Opens the dashboard in the default browser, through Explorer so it isn't elevated along with Kinetik.
+    // Opens the dashboard in the default browser, through Explorer so it isn't elevated along with RavenVitals.
     public static void Open(Settings c)
     {
         if (string.IsNullOrEmpty(c.WebKey) || c.WebKey.Any(ch => !char.IsLetterOrDigit(ch))) return;
@@ -5801,7 +5658,7 @@ const el=(t,c,p,x)=>{const e=document.createElement(t);if(c)e.className=c;if(p)p
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const css=v=>getComputedStyle(document.body).getPropertyValue(v).trim();
 let cat=[],byId={},srv={},srvList=[],colors={},themes=[],hist={},cap=600,interval=1000,seq=-1,last=null,fails=0,needHist=true,dead=false,editing=false,views=[],lock=null,serverTheme=0,editCard=null,built=false;
-let cfg=store.get('ravenvitals-web')||store.get('kinetik-web')||{};
+let cfg=store.get('ravenvitals-web')||{};
 const save=()=>store.set('ravenvitals-web',cfg);
 const mono=()=>cfg.theme>=1;
 const page=()=>cfg.pages[cfg.page];
@@ -6165,7 +6022,7 @@ static class WifiSignal
 // What was installed, updated, removed or switched on this PC. Windows logs some of that itself (Windows updates,
 // Windows Installer apps, its own install date), and those are read from its logs when the Timeline page opens.
 // Everything else (every app, drivers, startup apps, BIOS, power plan, memory, drives…) is noticed by comparing a
-// small snapshot of the PC with the previous one, when Kinetik starts and every 3 hours. It all stays on this PC.
+// small snapshot of the PC with the previous one, when RavenVitals starts and every 3 hours. It all stays on this PC.
 // The JSON files kept in AppData: public fields, by name.
 static class Json
 {
@@ -6894,7 +6751,7 @@ static class CrashLog
 // ======================================================================= Screen time
 // How long each app was in front, hour by hour and day by day, and how much processor time, memory and disk each
 // app used, in front or not. Only app names and their exe paths are kept: no window titles, keystrokes or anything
-// on screen. One small file a day in %LocalAppData%\Kinetik\ScreenTime, kept for 400 days.
+// on screen. One small file a day in %LocalAppData%\RavenVitals\ScreenTime, kept for 400 days.
 class AppUsage
 {
     public string Name = "", Path = ""; // a friendly name, and the exe (for its icon)
@@ -7378,7 +7235,7 @@ static class Updates
 
     // Downloads the release's zip into memory, checks RavenVitals.exe against the SHA-256 in its release notes, and
     // stages and flushes the complete replacement set before moving installed files.
-    // Previous files are retained in Old Versions, and incomplete installations roll back. done(error) runs on the UI thread; on success Kinetik restarts.
+    // Previous files are retained in Old Versions, and incomplete installations roll back. done(error) runs on the UI thread; on success RavenVitals restarts.
     public static void Install(Release r, Action<string> done, Control owner)
     {
         ThreadPool.QueueUserWorkItem(_ =>
@@ -7416,7 +7273,7 @@ static class Updates
 
                 string dir = Path.GetDirectoryName(Application.ExecutablePath);
                 var backup = Path.Combine(dir, "Old Versions", "update-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss") + "-" + Guid.NewGuid().ToString("N"));
-                KinetikSuite.FileTransaction.Install(dir, files, backup);
+                RavenVitalsSuite.FileTransaction.Install(dir, files, backup);
             }
             catch (UnauthorizedAccessException) { err = "RavenVitals can't write to its folder. Run it as administrator, or update by hand."; }
             catch (Exception e) { err = e.Message; }
@@ -7441,7 +7298,7 @@ static class Updates
         // Never delete recovery material merely because a process has started.
     }
 
-    // Opened through Explorer so the browser starts as the normal user, even when Kinetik runs as administrator.
+    // Opened through Explorer so the browser starts as the normal user, even when RavenVitals runs as administrator.
     public static void OpenReleasePage() { OpenUrl(Page); }
 
     public static void OpenUrl(string url)
@@ -7503,7 +7360,7 @@ static class Profiles
 
     public static List<string> List()
     {
-        try { return Directory.Exists(Dir) ? Directory.GetFiles(Dir, "*.kinetik").Select(Path.GetFileNameWithoutExtension).OrderBy(x => x).ToList() : new List<string>(); }
+        try { return Directory.Exists(Dir) ? Directory.GetFiles(Dir, "*.rv").Select(Path.GetFileNameWithoutExtension).OrderBy(x => x).ToList() : new List<string>(); }
         catch { return new List<string>(); }
     }
 
@@ -7513,22 +7370,22 @@ static class Profiles
         return name.Length > 40 ? name.Substring(0, 40) : name;
     }
 
-    public static void Save(Settings c, string name) { SafeFile.Write(Path.Combine(Dir, Clean(name) + ".kinetik"), Export(c)); }
+    public static void Save(Settings c, string name) { SafeFile.Write(Path.Combine(Dir, Clean(name) + ".rv"), Export(c)); }
 
     public static bool Load(Settings c, string name)
     {
-        var path = Path.Combine(Dir, Clean(name) + ".kinetik");
+        var path = Path.Combine(Dir, Clean(name) + ".rv");
         if (!File.Exists(path)) return false;
         Import(c, File.ReadAllText(path));
         c.Save();
         return true;
     }
 
-    public static void Delete(string name) { try { File.Delete(Path.Combine(Dir, Clean(name) + ".kinetik")); } catch { } }
+    public static void Delete(string name) { try { File.Delete(Path.Combine(Dir, Clean(name) + ".rv")); } catch { } }
 }
 
 // ======================================================================= Tray icon artwork
-// Kinetik's tray and taskbar icon: a chip with a heartbeat trace on a choice of backgrounds, drawn at the exact size needed.
+// RavenVitals' tray and taskbar icon: a chip with a heartbeat trace on a choice of backgrounds, drawn at the exact size needed.
 // The trace scrolls faster with CPU load; it repeats every cycle, so a handful of cached frames makes a seamless loop.
 static class TrayIconArt
 {
@@ -7572,7 +7429,7 @@ static class TrayIconArt
     public const float Period = 120f;
 
     // The chip with a heartbeat trace (electric blue, no tile) or a white chip on a colour tile. Same drawing as the
-    // Kinetik icon; only the trace moves.
+    // RavenVitals icon; only the trace moves.
     public static Bitmap Draw(int style, int size, float angle)
     {
         var st = Styles[style].Value;
@@ -7625,8 +7482,8 @@ static class TrayIconArt
 }
 
 // ======================================================================= Taskbar button
-// An invisible window whose only job is to put a Kinetik button on the taskbar. Clicking it opens Settings;
-// "Close window" from its taskbar menu exits Kinetik, like any other app.
+// An invisible window whose only job is to put a RavenVitals button on the taskbar. Clicking it opens Settings;
+// "Close window" from its taskbar menu exits RavenVitals, like any other app.
 class TaskbarButtonForm : Form
 {
     readonly StatsBar bar;
@@ -7653,14 +7510,14 @@ class TaskbarButtonForm : Form
         // Clicking the button of the active window asks it to minimise; open Settings instead.
         if (m.Msg == 0x112 && ((int)m.WParam & 0xFFF0) == 0xF020) { bar.OpenSettings(null); return; }
         // WM_ACTIVATE: open Settings when this window is activated from another app (a click on its taskbar button), but
-        // not when Windows falls back to it because one of Kinetik's own windows closed, such as Settings itself.
+        // not when Windows falls back to it because one of RavenVitals' own windows closed, such as Settings itself.
         // Without this, closing Settings activated this window, which opened Settings again.
         if (m.Msg == 0x0006 && ((int)m.WParam & 0xFFFF) != 0)
         {
             uint pid = 0;
             if (m.LParam != IntPtr.Zero) GetWindowThreadProcessId(m.LParam, out pid);
-            bool fromKinetik = pid == (uint)Process.GetCurrentProcess().Id || (DateTime.UtcNow - bar.SettingsClosedUtc).TotalSeconds < 1;
-            if (!fromKinetik) BeginInvoke((Action)(() => bar.OpenSettings(null)));
+            bool fromRavenVitals = pid == (uint)Process.GetCurrentProcess().Id || (DateTime.UtcNow - bar.SettingsClosedUtc).TotalSeconds < 1;
+            if (!fromRavenVitals) BeginInvoke((Action)(() => bar.OpenSettings(null)));
         }
         base.WndProc(ref m);
     }
@@ -7684,26 +7541,6 @@ static class Shortcuts
     [DllImport("shell32.dll")] static extern void SHChangeNotify(int ev, int flags, IntPtr a, IntPtr b);
 
     public static string DesktopPath { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "RavenVitals.lnk"); } }
-    public static string[] LegacyDesktopPaths
-    {
-        get
-        {
-            string desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-            return new[] { Path.Combine(desktop, "Kinetik Stats.lnk"), Path.Combine(desktop, "Kinetik.lnk") };
-        }
-    }
-
-    // Creates the current shortcut before removing the older names, so a failed create never loses the shortcut.
-    public static void MigrateLegacyDesktop(int style)
-    {
-        bool old = false;
-        foreach (var path in LegacyDesktopPaths) if (File.Exists(path)) { old = true; break; }
-        if (!old) return;
-        if (!File.Exists(DesktopPath)) CreateDesktop(style);
-        if (!File.Exists(DesktopPath)) return;
-        foreach (var path in LegacyDesktopPaths)
-            try { File.Delete(path); } catch (Exception e) { Program.Log(e); }
-    }
 
     // A multi-size .ico of the chip logo in the chosen colour, for the shortcut (the exe's own icon is fixed at build time).
     static string IconFile(int style)
@@ -8590,7 +8427,7 @@ class WidgetForm : Form
     public readonly int Layer;
     readonly DibSurface surface = new DibSurface();
     readonly ShadowCache shadow = new ShadowCache();
-    readonly ContextMenuStrip menu = KinetikSuite.MenuFocus.Attach(new ContextMenuStrip());
+    readonly ContextMenuStrip menu = RavenVitalsSuite.MenuFocus.Attach(new ContextMenuStrip());
     readonly Dictionary<string, Hist> history = new Dictionary<string, Hist>();
     readonly SolidBrush brush = new SolidBrush(Color.White);
     Snapshot lastSnap;
@@ -8629,7 +8466,7 @@ class WidgetForm : Form
         animTimer.Start();
     }
 
-    // The widget's own items, then the look and placement options shared word for word with the other Kinetik apps.
+    // The widget's own items, then the shared look and placement options.
     void BuildMenu()
     {
         var old = menu.Items.Cast<ToolStripItem>().ToList();
@@ -9362,7 +9199,7 @@ class OverlayForm : Form
     readonly StatsBar bar;
     readonly Settings c;
     readonly DibSurface surface = new DibSurface();
-    readonly ContextMenuStrip menu = KinetikSuite.MenuFocus.Attach(new ContextMenuStrip());
+    readonly ContextMenuStrip menu = RavenVitalsSuite.MenuFocus.Attach(new ContextMenuStrip());
     readonly SolidBrush brush = new SolidBrush(Color.White);
     readonly IconAnim anim = new IconAnim();
     readonly System.Windows.Forms.Timer animTimer = new System.Windows.Forms.Timer { Interval = 16 };
@@ -10081,7 +9918,7 @@ class DashboardForm : Form
 
     void ShowThemeMenu()
     {
-        var m = KinetikSuite.MenuFocus.Attach(new ContextMenuStrip { Renderer = new DarkMenuRenderer() });
+        var m = RavenVitalsSuite.MenuFocus.Attach(new ContextMenuStrip { Renderer = new DarkMenuRenderer() });
         for (int i = 0; i < Dash.Themes.Length; i++)
         {
             int t = i;
@@ -10114,7 +9951,7 @@ class DashboardForm : Form
 }
 
 // ======================================================================= Widget themes
-// The same named palettes as Kinetik Calendar, so every Kinetik app can match.
+// The same named palettes are used across the app's themes.
 class WidgetTheme
 {
     public readonly string Name; public readonly Color Bg, Text, Sub, Accent; public readonly bool Light;
@@ -10125,7 +9962,7 @@ static class WidgetThemes
 {
     static Color C(int r, int g, int b) { return Color.FromArgb(r, g, b); }
 
-    // The terminal themes (the same green, amber and yellow as Kinetik's dashboard and Kinetik Screen) draw in a
+    // The terminal themes (the same green, amber and yellow as RavenVitals' dashboard) draw in a
     // monospace font unless a font is picked, and their divider lines glow in the theme's colour.
         public static bool IsTerm(string name) { return name == "Terminal" || name == "Amber terminal" || name == "Yellow terminal"; }
     static string mono;
@@ -10166,8 +10003,8 @@ static class WidgetThemes
 
     public static WidgetTheme Get(string name)
     {
-        // "App" follows the theme and accent colour every Kinetik app shares.
-        if (name == "App") { var l = KinetikSuite.Look.Current; return new WidgetTheme("App", l.Card, l.Text, l.Sub, l.Accent, l.Light); }
+        // "App" follows the app's theme and accent colour.
+        if (name == "App") { var l = RavenVitalsSuite.Look.Current; return new WidgetTheme("App", l.Card, l.Text, l.Sub, l.Accent, l.Light); }
         return All.FirstOrDefault(t => t.Name == name) ?? All[0];
     }
 
@@ -10175,7 +10012,7 @@ static class WidgetThemes
     public static WidgetTheme Resolve(string name) { return name == "Auto" ? Get(WidgetForm.WindowsLight() ? "Light" : "Midnight") : Get(name); }
 }
 
-// A clickable mini preview of one widget theme, matching Kinetik Calendar's theme picker.
+// A clickable mini preview of one widget theme, matching the theme picker.
 class WidgetThemeTile : Control
 {
     public readonly string ThemeName;
@@ -10562,8 +10399,8 @@ class QrWindow : Form
 }
 
 // ======================================================================= Settings UI
-// The colours of Kinetik's own windows, menus and hover cards: the theme and accent shared by every Kinetik app
-// (KinetikSuite.Look), picked on the Theme page.
+// The colours of RavenVitals' own windows, menus and hover cards: the app theme and accent
+// (RavenVitalsSuite.Look), picked on the Theme page.
 static class Theme
 {
     public static Color Bg, Nav, Card, CardHover, Border, Field, Text, Sub, Accent, OnAccent, WarnText;
@@ -10573,7 +10410,7 @@ static class Theme
 
     public static void Use()
     {
-        var l = KinetikSuite.Look.Reload();
+        var l = RavenVitalsSuite.Look.Reload();
         Bg = l.Bg; Nav = l.Nav; Card = l.Card; CardHover = l.Hover; Border = l.Border; Field = l.Field;
         Text = l.Text; Sub = l.Sub; Accent = l.Accent; OnAccent = l.OnAccent; WarnText = l.Warn; Light = l.Light;
     }
@@ -10581,9 +10418,9 @@ static class Theme
     // Before 4.0 the settings window had its own background colour (Settings.AppBackground). The first time, carry it over to the suite theme.
     public static void Migrate(int background)
     {
-        if (KinetikSuite.Look.Saved || background <= 0 || background >= Backgrounds.Length) return;
+        if (RavenVitalsSuite.Look.Saved || background <= 0 || background >= Backgrounds.Length) return;
         var name = Backgrounds[background].Key;
-        KinetikSuite.Look.Save(name == "Pure black" ? "OLED black" : name == "Midnight blue" ? "Midnight" : name == "Forest" ? "Forest" : "Graphite", null);
+        RavenVitalsSuite.Look.Save(name == "Pure black" ? "OLED black" : name == "Midnight blue" ? "Midnight" : name == "Forest" ? "Forest" : "Graphite", null);
     }
 
     // The old background choices, only read by Migrate.
@@ -10640,7 +10477,7 @@ static class Theme
     {
         n.BackColor = Field; n.ForeColor = Text; n.BorderStyle = BorderStyle.FixedSingle;
         foreach (Control k in n.Controls) { k.BackColor = Field; k.ForeColor = Text; }
-        if (n.Controls.Count > 0) KinetikSuite.Look.Current.ScrollBars(n.Controls[0]); // dark arrow buttons in a dark theme
+        if (n.Controls.Count > 0) RavenVitalsSuite.Look.Current.ScrollBars(n.Controls[0]); // dark arrow buttons in a dark theme
     }
 
     // Controls whose corners show what's behind them take their parent's background colour.
@@ -10937,7 +10774,7 @@ class Picker : Control
     void Open()
     {
         if (!Enabled || items.Length == 0) return;
-        var menu = new ContextMenuStrip { Renderer = KinetikSuite.Look.Current.MenuRenderer(), ShowImageMargin = false, ShowCheckMargin = true, Font = Font };
+        var menu = new ContextMenuStrip { Renderer = RavenVitalsSuite.Look.Current.MenuRenderer(), ShowImageMargin = false, ShowCheckMargin = true, Font = Font };
         for (int i = 0; i < items.Length; i++)
         {
             int k = i;
@@ -10994,7 +10831,7 @@ class KButton : Control
         g.Clear(BackColor);
         var r = new RectangleF(0.5f, 0.5f, Width - 2, Height - 2);
         Color fill = accent ? Theme.Accent : Theme.Field, text = accent ? Theme.OnAccent : Theme.Text;
-        if (accent && Enabled && (hot || down)) fill = KinetikSuite.Look.Mix(fill, Theme.Light ? Color.Black : Color.White, down ? 0.05f : 0.14f);
+        if (accent && Enabled && (hot || down)) fill = RavenVitalsSuite.Look.Mix(fill, Theme.Light ? Color.Black : Color.White, down ? 0.05f : 0.14f);
         else if (!accent && Enabled && (hot || down)) fill = down ? Theme.Border : Theme.CardHover;
         if (!Enabled) { fill = Theme.Field; text = Theme.Sub; }
         Theme.FillRound(g, r, 6, fill);
@@ -11036,12 +10873,12 @@ class FieldBox : Panel
 class LookTile : Control
 {
     public readonly string Name_;
-    readonly KinetikSuite.Look look;
+    readonly RavenVitalsSuite.Look look;
     bool hot;
     public bool Selected;
     public LookTile(string theme, string accent)
     {
-        Name_ = theme; look = KinetikSuite.Look.Make(theme, accent);
+        Name_ = theme; look = RavenVitalsSuite.Look.Make(theme, accent);
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
         Size = new Size(108, 98); Cursor = Cursors.Hand; BackColor = Theme.Bg; Margin = new Padding(0, 0, 9, 8);
     }
@@ -11053,12 +10890,12 @@ class LookTile : Control
         g.Clear(BackColor);
         var outer = new RectangleF(1.5f, 1.5f, Width - 4, 70);
         // "Match Windows" shows its dark and light halves side by side.
-        if (Name_ == KinetikSuite.Look.Auto)
+        if (Name_ == RavenVitalsSuite.Look.Auto)
         {
             var st = g.Save();
-            g.SetClip(new RectangleF(0, 0, Width / 2f, Height)); Mini(g, outer, KinetikSuite.Look.Make("Graphite", null));
+            g.SetClip(new RectangleF(0, 0, Width / 2f, Height)); Mini(g, outer, RavenVitalsSuite.Look.Make("Graphite", null));
             g.Restore(st); st = g.Save();
-            g.SetClip(new RectangleF(Width / 2f, 0, Width / 2f, Height)); Mini(g, outer, KinetikSuite.Look.Make("Light", null));
+            g.SetClip(new RectangleF(Width / 2f, 0, Width / 2f, Height)); Mini(g, outer, RavenVitalsSuite.Look.Make("Light", null));
             g.Restore(st);
         }
         else Mini(g, outer, look);
@@ -11066,7 +10903,7 @@ class LookTile : Control
         TextRenderer.DrawText(g, Name_, Theme.UI(9f, Selected ? FontStyle.Bold : FontStyle.Regular), new Rectangle(0, 76, Width, 20), Selected ? Theme.Text : Theme.Sub,
             TextFormatFlags.HorizontalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
     }
-    static void Mini(Graphics g, RectangleF r, KinetikSuite.Look l)
+    static void Mini(Graphics g, RectangleF r, RavenVitalsSuite.Look l)
     {
         Theme.FillRound(g, r, 8, l.Bg);
         float x = r.X + 8, y = r.Y + 10;
@@ -11096,20 +10933,20 @@ class AccentPicker : Control
     {
         Selected = selected; this.light = light;
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
-        Size = new Size(KinetikSuite.Look.Accents.Length * (D + Gap), D + 8); Cursor = Cursors.Hand; BackColor = Theme.Card; Theme.FollowParent(this);
+        Size = new Size(RavenVitalsSuite.Look.Accents.Length * (D + Gap), D + 8); Cursor = Cursors.Hand; BackColor = Theme.Card; Theme.FollowParent(this);
     }
-    int At(Point p) { int i = (p.X - 4) / (D + Gap); return i >= 0 && i < KinetikSuite.Look.Accents.Length && (p.X - 4) % (D + Gap) < D ? i : -1; }
+    int At(Point p) { int i = (p.X - 4) / (D + Gap); return i >= 0 && i < RavenVitalsSuite.Look.Accents.Length && (p.X - 4) % (D + Gap) < D ? i : -1; }
     protected override void OnMouseMove(MouseEventArgs e)
     {
         int i = At(e.Location);
-        if (i != hot) { hot = i; Invalidate(); tip.SetToolTip(this, i >= 0 ? KinetikSuite.Look.Accents[i] : null); }
+        if (i != hot) { hot = i; Invalidate(); tip.SetToolTip(this, i >= 0 ? RavenVitalsSuite.Look.Accents[i] : null); }
     }
     protected override void OnMouseLeave(EventArgs e) { hot = -1; Invalidate(); }
     protected override void OnMouseClick(MouseEventArgs e)
     {
         int i = At(e.Location);
         if (i < 0) return;
-        Selected = KinetikSuite.Look.Accents[i]; Invalidate();
+        Selected = RavenVitalsSuite.Look.Accents[i]; Invalidate();
         if (Changed != null) Changed(this, EventArgs.Empty);
     }
     protected override void Dispose(bool disposing) { if (disposing) tip.Dispose(); base.Dispose(disposing); }
@@ -11117,12 +10954,12 @@ class AccentPicker : Control
     {
         var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
         g.Clear(BackColor);
-        for (int i = 0; i < KinetikSuite.Look.Accents.Length; i++)
+        for (int i = 0; i < RavenVitalsSuite.Look.Accents.Length; i++)
         {
-            var name = KinetikSuite.Look.Accents[i];
+            var name = RavenVitalsSuite.Look.Accents[i];
             var r = new RectangleF(4 + i * (D + Gap), 4, D, D);
-            using (var b = new SolidBrush(KinetikSuite.Look.AccentColour(name, light))) g.FillEllipse(b, r.X + 3, r.Y + 3, D - 6, D - 6);
-            if (name == KinetikSuite.Look.WindowsAccent) // a little four-pane window on the Windows accent
+            using (var b = new SolidBrush(RavenVitalsSuite.Look.AccentColour(name, light))) g.FillEllipse(b, r.X + 3, r.Y + 3, D - 6, D - 6);
+            if (name == RavenVitalsSuite.Look.WindowsAccent) // a little four-pane window on the Windows accent
                 using (var p = new Pen(Theme.Card, 1.4f)) { g.DrawLine(p, r.X + D / 2f, r.Y + 8, r.X + D / 2f, r.Bottom - 8); g.DrawLine(p, r.X + 8, r.Y + D / 2f, r.Right - 8, r.Y + D / 2f); }
             if (name == Selected || i == hot)
                 using (var p = new Pen(name == Selected ? Theme.Text : Theme.Sub, 2)) g.DrawEllipse(p, r.X, r.Y, D, D);
@@ -11368,7 +11205,7 @@ class BarChart : Control
         for (int i = 0; i < values.Length; i++)
         {
             float x = x0 + i * slot + (slot - bw) / 2, bh = (float)(values[i] / top) * h;
-            if (bh > 0.5f) Theme.FillRound(g, new RectangleF(x, y0 - bh, bw, bh), Math.Min(3, bw / 2), i == hot ? KinetikSuite.Look.Mix(Theme.Accent, Theme.Text, 0.25f) : Theme.Accent);
+            if (bh > 0.5f) Theme.FillRound(g, new RectangleF(x, y0 - bh, bw, bh), Math.Min(3, bw / 2), i == hot ? RavenVitalsSuite.Look.Mix(Theme.Accent, Theme.Text, 0.25f) : Theme.Accent);
             else Theme.FillRound(g, new RectangleF(x, y0 - 2, bw, 2), 1, Theme.Border);
             if (labels[i] != "") TextRenderer.DrawText(g, labels[i], small, new Rectangle((int)(x0 + i * slot - 20 + slot / 2), (int)y0 + 5, 40, 14), Theme.Sub, one | TextFormatFlags.HorizontalCenter);
         }
@@ -11737,7 +11574,7 @@ class ReorderList : Control
         float y = pos[id];
         var r = new RectangleF(0, y, Width - 1, RowH);
         if (lifted) Theme.FillRound(g, new RectangleF(3, y + 4, Width - 4, RowH), 8, Color.FromArgb(120, 0, 0, 0));
-        Theme.FillRound(g, r, 8, lifted ? Theme.CardHover : hot ? KinetikSuite.Look.Mix(Theme.Card, Theme.CardHover, 0.5f) : Theme.Card);
+        Theme.FillRound(g, r, 8, lifted ? Theme.CardHover : hot ? RavenVitalsSuite.Look.Mix(Theme.Card, Theme.CardHover, 0.5f) : Theme.Card);
         if (lifted || (Focused && i == selected)) Theme.StrokeRound(g, r, 8, Theme.Accent, 1.5f);
 
         Icons.Grip(g, new RectangleF(8, y + (RowH - 16) / 2f, 16, 16), Theme.Sub);
@@ -11959,7 +11796,7 @@ class SettingsForm : Form
     public SettingsForm(StatsBar bar)
     {
         this.bar = bar; c = bar.Cfg;
-        Theme.Use(); // another Kinetik app may have changed the suite's theme since
+        Theme.Use(); // theme may have changed since this window was built
         Text = "RavenVitals";
         Icon = TrayIconArt.Frame(c.TrayStyle, SystemInformation.IconSize.Width, 0);
         ClientSize = new Size(880, 700);
@@ -12007,7 +11844,7 @@ class SettingsForm : Form
             foreach (var p in grp.Value) navList.Controls.Add(NavItem(p));
         }
         nav.Controls.Add(navList); nav.Controls.Add(brand); nav.Controls.Add(version);
-        KinetikSuite.Look.Current.ScrollBars(navList);
+        RavenVitalsSuite.Look.Current.ScrollBars(navList);
         nav.Paint += (s, e) => { using (var pen = new Pen(Theme.Border, 1)) e.Graphics.DrawLine(pen, nav.Width - 1, 0, nav.Width - 1, nav.Height); };
         nav.Padding = new Padding(0, 0, 1, 0);
 
@@ -12034,7 +11871,7 @@ class SettingsForm : Form
     protected override void OnHandleCreated(EventArgs e)
     {
         base.OnHandleCreated(e);
-        KinetikSuite.Look.Current.Window(Handle); // title bar in the page's colour, light or dark
+        RavenVitalsSuite.Look.Current.Window(Handle); // title bar in the page's colour, light or dark
     }
 
     // Keeps the page's column (RowW wide) centred when the window is maximised or on a wide monitor,
@@ -12093,7 +11930,7 @@ class SettingsForm : Form
         { "Screen time", "How long you used each app, day by day, and what each one asked of your PC." },
         { "Timeline", "What was installed, updated, removed or switched on, day by day." },
         { "Crashes", "Crashes, freezes, driver resets, blue screens and sudden shutdowns, explained." },
-        { "Theme", "How RavenVitals and the other Kinetik apps look." },
+        { "Theme", "How RavenVitals' windows and menus look." },
         { "General", "Language, updates, warnings, notifications, profiles and startup." },
         { "About", "Version, updates and licence." },
     };
@@ -12228,7 +12065,7 @@ class SettingsForm : Form
         arrangeList = null; gpuCount = -1;
         list = new NoJumpFlow { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(gutter, 0, 16, 24), BackColor = Theme.Bg };
         content.Controls.Add(list);
-        KinetikSuite.Look.Current.ScrollBars(list);
+        RavenVitalsSuite.Look.Current.ScrollBars(list);
 
         if (name == "Stats") BuildStats();
         else if (name == "Arrange") BuildArrange();
@@ -12556,7 +12393,7 @@ class SettingsForm : Form
         {
             try { read(); } catch (Exception e) { Program.Log(e); }
             try { BeginInvoke((Action)(() => { done(); if (!IsDisposed && (page == "Timeline" || page == "Crashes")) RefreshPage(); })); } catch { } // closed meanwhile
-        }) { IsBackground = true, Name = "Kinetik history" }.Start();
+        }) { IsBackground = true, Name = "RavenVitals history" }.Start();
     }
 
     static PcHistoryView NoHistory() { return new PcHistoryView { Events = new List<PcChange>(), Snap = new Dictionary<string, string>(), Since = DateTime.MaxValue }; }
@@ -12849,10 +12686,10 @@ class SettingsForm : Form
 
     void BuildTheme()
     {
-        string theme = KinetikSuite.Look.SavedTheme, accent = KinetikSuite.Look.SavedAccent;
+        string theme = RavenVitalsSuite.Look.SavedTheme, accent = RavenVitalsSuite.Look.SavedAccent;
         Header("Theme");
         var tiles = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MaximumSize = new Size(RowW + 12, 0), WrapContents = true, BackColor = Theme.Bg, Margin = new Padding(0, 0, 0, 2) };
-        foreach (var name in KinetikSuite.Look.Themes)
+        foreach (var name in RavenVitalsSuite.Look.Themes)
         {
             var t = new LookTile(name, accent) { Selected = name == theme };
             var n = name;
@@ -12863,21 +12700,21 @@ class SettingsForm : Form
         Header("Accent colour");
         var dots = new AccentPicker(accent, Theme.Light);
         dots.Changed += (s, e) => SetLook(null, dots.Selected);
-        Add(Icons.Palette, Theme.Accent, accent == KinetikSuite.Look.WindowsAccent ? "Your Windows accent colour" : accent, "Switches, buttons and the page you're on", dots);
-        Hint("RavenVitals and the other Kinetik apps use this theme for their windows and menus: the Hub, Calendar, Clock, Dock, Feeds, Focus, Notes and Weather. Widgets keep their own themes.", 46);
+        Add(Icons.Palette, Theme.Accent, accent == RavenVitalsSuite.Look.WindowsAccent ? "Your Windows accent colour" : accent, "Switches, buttons and the page you're on", dots);
+        Hint("RavenVitals uses this theme for its windows and menus. Widgets keep their own themes.", 46);
     }
 
     // Saves the suite's theme and repaints this window in it.
     void SetLook(string theme, string accent)
     {
-        KinetikSuite.Look.Save(theme, accent);
+        RavenVitalsSuite.Look.Save(theme, accent);
         Theme.Use();
         BackColor = Theme.Bg; ForeColor = Theme.Text;
         foreach (var ctl in new Control[] { nav, navList, brand, version }) ctl.BackColor = Theme.Nav;
         foreach (var ctl in new Control[] { right, header, previewPanel, content }) ctl.BackColor = Theme.Bg;
         version.ForeColor = Theme.Sub;
         foreach (Control ctl in navList.Controls) { ctl.BackColor = Theme.Nav; ctl.ForeColor = Theme.Sub; ctl.Invalidate(); }
-        if (IsHandleCreated) KinetikSuite.Look.Current.Window(Handle);
+        if (IsHandleCreated) RavenVitalsSuite.Look.Current.Window(Handle);
         nav.Invalidate(); brand.Invalidate(); header.Invalidate();
         RefreshPage();
     }
@@ -13316,14 +13153,14 @@ class SettingsForm : Form
         var backupTools = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = false, BackColor = Theme.Card, Margin = Padding.Empty };
         backupTools.Controls.Add(Btn("Back up…", (s, e) =>
         {
-            using (var dlg = new SaveFileDialog { Filter = "RavenVitals settings (*.kinetik)|*.kinetik", FileName = "RavenVitals settings.kinetik" })
+            using (var dlg = new SaveFileDialog { Filter = "RavenVitals settings (*.rv)|*.rv", FileName = "RavenVitals settings.rv" })
                 if (dlg.ShowDialog(this) == DialogResult.OK)
                     try { c.Save(); File.WriteAllText(dlg.FileName, Profiles.Export(c)); }
                     catch (Exception ex) { MessageBox.Show(this, "Couldn't save the backup.\n\n" + ex.Message, "RavenVitals", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
         }));
         var restore = Btn("Restore…", (s, e) =>
         {
-            using (var dlg = new OpenFileDialog { Filter = "RavenVitals settings (*.kinetik)|*.kinetik" })
+            using (var dlg = new OpenFileDialog { Filter = "RavenVitals settings (*.rv)|*.rv" })
                 if (dlg.ShowDialog(this) == DialogResult.OK) LoadSettings(() => { Profiles.Import(c, File.ReadAllText(dlg.FileName)); c.Save(); return true; });
         });
         restore.Margin = new Padding(6, 0, 0, 0);
@@ -13373,9 +13210,9 @@ class SettingsForm : Form
     }
 }
 
-// ======================================================================= The right-click menu every Kinetik widget shares
-// The look, placement, startup and backup options, in the same order and the same words in every Kinetik app, so they
-// feel like one set. Each app adds its own items above. Same code in every Kinetik app.
+// ======================================================================= The right-click menu every RavenVitals widget shares
+// The look, placement, startup and backup options, in the same order and the same words on the bar and the widget.
+// Each window adds its own items above.
 #pragma warning disable 0649 // the hooks an app has no use for stay null
 class CommonMenu
 {
@@ -13420,7 +13257,7 @@ class CommonMenu
     public void AddLook(ToolStripItemCollection items)
     {
         if (OpenTheme != null) items.Add(Item("Widget theme…", false, OpenTheme));
-        items.Add(KinetikSuite.Look.MenuItem(LookChanged)); // the theme of every Kinetik app's windows and menus
+        items.Add(RavenVitalsSuite.Look.MenuItem(LookChanged)); // the theme of RavenVitals' windows and menus
 
         var size = new ToolStripMenuItem("Size");
         foreach (var s in Scales) { int v = s; size.DropDownItems.Add(Item(v + "%", Scale() == v, () => SetScale(v))); }
@@ -13476,9 +13313,9 @@ class CommonMenu
     }
 
     // The same options as the shared pages of a settings window (Look, Placement, General, About).
-    public KinetikSuite.SettingsWindow.Common ForSettings()
+    public RavenVitalsSuite.SettingsWindow.Common ForSettings()
     {
-        return new KinetikSuite.SettingsWindow.Common
+        return new RavenVitalsSuite.SettingsWindow.Common
         {
             Title = Title, Version = Version, OpenTheme = OpenTheme,
             Scale = Scale, SetScale = SetScale, Scales = Scales, Widths = Widths, CardWidth = CardWidth, SetCardWidth = SetCardWidth,
