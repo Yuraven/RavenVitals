@@ -33,6 +33,7 @@
   <ItemGroup>
     <Compile Include="KinetikStats.cs;SuiteSupport.cs" />
     <EmbeddedResource Include="icon.ico" LogicalName="icon.ico" />
+    <EmbeddedResource Include="lang\zh-CN.json" LogicalName="lang.zh-CN.json" />
     <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
     <!-- Brought in by LibreHardwareMonitor for Linux; its native DLLs have no use on Windows. -->
     <PackageReference Include="Mono.Posix.NETStandard" Version="1.0.0" ExcludeAssets="native" />
