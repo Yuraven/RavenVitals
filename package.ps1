@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][ValidatePattern('^Kinetik(?:Stats|Calendar|Clock|Dock|Feeds|Focus|Hub|Notes|Screen|Weather)?$')][string]$App)
+param([Parameter(Mandatory=$true)][ValidatePattern('^RavenVitals$')][string]$App)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -13,22 +13,9 @@ $candidate = Join-Path $PSScriptRoot ($App + '.candidate.zip')
 $archive = Join-Path $PSScriptRoot ($App + '.zip')
 try {
     New-Item -ItemType Directory -Path $stage | Out-Null
-    foreach ($name in @(($App + '.exe'), 'README.md', 'LICENSE')) {
+    foreach ($name in @(($App + '.exe'), 'README.md', 'PROVENANCE.md', 'RELEASE_NOTES.md', 'LICENSE')) {
         if (-not (Test-Path -LiteralPath $name -PathType Leaf)) { throw "Missing package input: $name" }
         Copy-Item -LiteralPath $name -Destination $stage
-    }
-    $notesFiles = @('RELEASE_NOTES_2026-10-16.md')
-    if ($App -eq 'KinetikDock') {
-        $notesFiles += @('RELEASE_NOTES_2026-10-17.md', 'PERFORMANCE_1.2.md', 'FEATURE_AND_OPTIMISATION_PLAN.md')
-        if (Test-Path -LiteralPath 'screenshots') { Copy-Item -LiteralPath 'screenshots' -Destination $stage -Recurse }
-    }
-    foreach ($notes in $notesFiles) {
-        if (Test-Path -LiteralPath $notes) { Copy-Item -LiteralPath $notes -Destination $stage }
-    }
-    if ($App -in @('Kinetik', 'KinetikScreen')) {
-        if (-not (Test-Path -LiteralPath 'lib\LibreHardwareMonitorLib.dll')) { throw 'Missing sensor library' }
-        New-Item -ItemType Directory -Path (Join-Path $stage 'lib') | Out-Null
-        Get-ChildItem -LiteralPath 'lib' -Filter '*.dll' | Copy-Item -Destination (Join-Path $stage 'lib')
     }
     $files = [ordered]@{}
     Get-ChildItem -LiteralPath $stage -Recurse -File | Sort-Object FullName | ForEach-Object {
@@ -52,7 +39,7 @@ try {
         }
     } finally { $zip.Dispose() }
     if (Test-Path -LiteralPath $archive) {
-        $old = Join-Path $PSScriptRoot '..\Old Versions\releases'
+        $old = Join-Path $PSScriptRoot 'Old Versions\releases'
         New-Item -ItemType Directory -Path $old -Force | Out-Null
         Copy-Item -LiteralPath $archive -Destination (Join-Path $old ($App + '-' + [Guid]::NewGuid().ToString('N') + '.zip'))
     }

@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Kinetik Stats: WinForms on .NET 8. The Windows SDK target brings the media-controls projection (Now playing). -->
+  <!-- RavenVitals: WinForms on .NET 8. The Windows SDK target brings the media-controls projection (Now playing). -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
@@ -13,9 +13,9 @@
     <PlatformTarget>x64</PlatformTarget>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
-    <AssemblyName>KinetikStats</AssemblyName>
+    <AssemblyName>RavenVitals</AssemblyName>
     <RootNamespace />
-    <!-- Title, version and copyright are set in KinetikStats.cs. -->
+    <!-- Title, version and copyright are set in RavenVitals.cs. -->
     <GenerateAssemblyTitleAttribute>false</GenerateAssemblyTitleAttribute>
     <GenerateAssemblyDescriptionAttribute>false</GenerateAssemblyDescriptionAttribute>
     <GenerateAssemblyProductAttribute>false</GenerateAssemblyProductAttribute>
@@ -31,7 +31,7 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="KinetikStats.cs;SuiteSupport.cs" />
+    <Compile Include="RavenVitals.cs;SuiteSupport.cs" />
     <EmbeddedResource Include="icon.ico" LogicalName="icon.ico" />
     <EmbeddedResource Include="lang\zh-CN.json" LogicalName="lang.zh-CN.json" />
     <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />

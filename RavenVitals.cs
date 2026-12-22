@@ -104,8 +104,8 @@ static class Loc
 // ======================================================================= Settings
 class Settings
 {
-    public const string Key = @"Software\KinetikStats";
-    public static readonly string[] LegacyKeys = { @"Software\Kinetik", @"Software\PCStatsBar" }; // before 4.0, and before 2.0
+    public const string Key = @"Software\RavenVitals";
+    public static readonly string[] LegacyKeys = { @"Software\KinetikStats", @"Software\Kinetik", @"Software\PCStatsBar" }; // previous name, before 4.0, and before 2.0
     public const int CurrentVersion = 2;
     public int SettingsVersion = CurrentVersion;
     public string Language = "en"; // "en" or "zh-CN"; restart to apply
@@ -668,7 +668,7 @@ class FpsMeter
     [DllImport("advapi32.dll")] static extern int CloseTrace(ulong handle);
     delegate void RecordCallback(IntPtr record);
 
-    const string SessionName = "KinetikStats FPS";
+    const string SessionName = "RavenVitals FPS";
     static readonly Guid Dxgi = new Guid("ca11c036-0102-4a2d-a6ad-f03cfed5d3c9");
     static readonly Guid D3d9 = new Guid("783aca0a-790e-4d7f-8451-aa850511c6b9");
     static readonly Guid DxgKrnl = new Guid("802ec45a-1e99-4b83-9920-87c98277ba9d");
@@ -1316,7 +1316,7 @@ class Sampler
         {
             using (var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(8) })
             {
-                http.DefaultRequestHeaders.UserAgent.ParseAdd("KinetikStats");
+                http.DefaultRequestHeaders.UserAgent.ParseAdd("RavenVitals");
                 var text = new string(http.GetStringAsync("https://api.ipify.org").GetAwaiter().GetResult().Take(64).ToArray()).Trim();
                 System.Net.IPAddress ip;
                 publicIp = System.Net.IPAddress.TryParse(text, out ip) ? ip.ToString() : "";
@@ -2304,8 +2304,8 @@ static class Stats
 // ======================================================================= Program
 static class Program
 {
-    public const string AppName = "KinetikStats", ExeName = AppName + ".exe";
-    public static readonly string[] LegacyNames = { "Kinetik", "PCStatsBar" }; // startup entries and tasks of earlier versions
+    public const string AppName = "RavenVitals", ExeName = AppName + ".exe";
+    public static readonly string[] LegacyNames = { "KinetikStats", "Kinetik", "PCStatsBar" }; // startup entries and tasks of earlier versions
     public static readonly bool IsAdmin = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
 
     // LibreHardwareMonitor reads CPU temperature and power through the PawnIO kernel driver.
@@ -2372,20 +2372,22 @@ static class Program
     public static void Log(Exception e)
     {
         if (IsAdmin) return;
-        try { File.AppendAllText(Path.Combine(Path.GetTempPath(), "KinetikStats.log"), DateTime.Now + " " + e + Environment.NewLine); } catch { }
+        try { File.AppendAllText(Path.Combine(Path.GetTempPath(), "RavenVitals.log"), DateTime.Now + " " + e + Environment.NewLine); } catch { }
     }
 
-    // "Kinetik settings.kinetik" next to the exe: a backup that stays with the app folder, so it survives a Windows
-    // reinstall as long as the folder is kept. Run from Program Files, that's C:\Program Files\Kinetik.
-    public static string FolderBackup { get { return Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), "Kinetik Stats settings.kinetik"); } }
-    static string LegacyFolderBackup { get { return Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), "Kinetik settings.kinetik"); } }
+    // "RavenVitals settings.kinetik" next to the exe: a backup that stays with the app folder, so it survives a
+    // Windows reinstall as long as the folder is kept. Earlier names are carried over by CarryData.
+    public static string FolderBackup { get { return Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), "RavenVitals settings.kinetik"); } }
+    static string LegacyFolderBackup { get { return Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), "Kinetik Stats settings.kinetik"); } }
+    static string OlderFolderBackup { get { return Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), "Kinetik settings.kinetik"); } }
 
-    // An update from Kinetik 3.2 or earlier arrives as Kinetik.exe. It copies itself to KinetikStats.exe beside it and
-    // starts that instead, so the app, its startup entry and its taskbar name all use the new name from then on.
+    // An executable from an earlier name copies itself to RavenVitals.exe beside it and starts that instead, so the
+    // app, its startup entry and its taskbar name all use the RavenVitals name from then on.
     static bool RunUnderNewName(string[] args)
     {
         var me = Application.ExecutablePath;
-        if (!Path.GetFileName(me).Equals("Kinetik.exe", StringComparison.OrdinalIgnoreCase)) return false;
+        var name = Path.GetFileName(me);
+        if (!name.Equals("Kinetik.exe", StringComparison.OrdinalIgnoreCase) && !name.Equals("KinetikStats.exe", StringComparison.OrdinalIgnoreCase)) return false;
         try
         {
             var target = Path.Combine(Path.GetDirectoryName(me), ExeName);
@@ -2410,18 +2412,24 @@ static class Program
         catch (Exception e) { Log(e); }
     }
 
-    // The data Kinetik 3.2 and earlier kept under the Kinetik name. Recovery and Diagnostics in %LocalAppData%\Kinetik
-    // belong to the whole Kinetik suite and stay.
+    // Carry data from previous app names into the RavenVitals locations. Recovery and Diagnostics in
+    // %LocalAppData%\Kinetik belong to the shared Kinetik suite and stay there.
     static void CarryData()
     {
         string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        string documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        Carry(Path.Combine(local, "KinetikStats", "Timeline.json"), PcHistoryPath);
         Carry(Path.Combine(local, "Kinetik", "Timeline.json"), PcHistoryPath);
+        Carry(Path.Combine(local, "KinetikStats", "ScreenTime"), ScreenTime.Dir);
         Carry(Path.Combine(local, "Kinetik", "ScreenTime"), ScreenTime.Dir);
+        Carry(Path.Combine(roaming, "KinetikStats", "Profiles"), Profiles.Dir);
         Carry(Path.Combine(roaming, "Kinetik", "Profiles"), Profiles.Dir);
-        Carry(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Kinetik"), GameWatch.DataDir);
+        Carry(Path.Combine(documents, "Kinetik Stats"), GameWatch.DataDir);
+        Carry(Path.Combine(documents, "Kinetik"), GameWatch.DataDir);
         Carry(LegacyFolderBackup, FolderBackup);
+        Carry(OlderFolderBackup, FolderBackup);
     }
-    static string PcHistoryPath { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KinetikStats", "Timeline.json"); } }
+    static string PcHistoryPath { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RavenVitals", "Timeline.json"); } }
 
     // A fresh Windows has no saved settings ("Order" is always written by Settings.Save), so offer the folder backup.
     static void OfferFolderRestore()
@@ -2546,7 +2554,7 @@ static class Program
 
     public static bool TaskExists() { return TaskCommand(AppName) != null; }
 
-    // One-time move from the old "PC Stats Bar" name: copies its settings, and swaps its startup entry for Kinetik's.
+    // One-time move from the previous names: copies settings, swaps startup entries, and carries data over.
     // Deleting the old elevated logon task needs admin, so that part waits until Kinetik runs as administrator.
     public static void MigrateLegacy()
     {
@@ -2565,7 +2573,7 @@ static class Program
             CarryData();
             using (var k = Registry.CurrentUser.CreateSubKey(Settings.Key))
             {
-                if (Convert.ToInt32(k.GetValue("StartupMovedToKinetikStats", 0)) == 1) return;
+                if (Convert.ToInt32(k.GetValue("StartupMovedToRavenVitals", 0)) == 1) return;
                 // Startup: the old Run entries and logon tasks go, and run at startup is set up again under the new name.
                 // Deleting an old elevated task needs admin, so until RavenVitals runs as administrator it's left to start the old copy.
                 bool wanted = false, oldTask = false;
@@ -2582,27 +2590,31 @@ static class Program
                 if (oldTask) return;
                 if (wanted) SetStartup(true);
                 RemoveLegacyInstall();
-                k.SetValue("StartupMovedToKinetikStats", 1);
+                k.SetValue("StartupMovedToRavenVitals", 1);
             }
         }
         catch { }
     }
 
-    // The copy Kinetik 3.2 and earlier kept in Program Files\Kinetik for its elevated startup task: only its own files go.
+    // Copies earlier names kept in Program Files for their elevated startup tasks: only their own files go.
     static void RemoveLegacyInstall()
     {
         if (!IsAdmin) return;
-        var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Kinetik");
-        if (!Directory.Exists(dir) || SamePath(Path.GetDirectoryName(Application.ExecutablePath), dir)) return;
-        try
+        var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        foreach (var oldName in new[] { "Kinetik", "KinetikStats" })
         {
-            foreach (var exe in new[] { "Kinetik.exe", ExeName }) { var f = Path.Combine(dir, exe); if (File.Exists(f)) File.Delete(f); }
-            var lib = Path.Combine(dir, "lib");
-            foreach (var name in OldLibs) { var f = Path.Combine(lib, name + ".dll"); if (File.Exists(f)) File.Delete(f); }
-            if (Directory.Exists(lib) && !Directory.EnumerateFileSystemEntries(lib).Any()) Directory.Delete(lib);
-            if (!Directory.EnumerateFileSystemEntries(dir).Any()) Directory.Delete(dir);
+            var dir = Path.Combine(programFiles, oldName);
+            if (!Directory.Exists(dir) || SamePath(Path.GetDirectoryName(Application.ExecutablePath), dir)) continue;
+            try
+            {
+                foreach (var exe in new[] { "Kinetik.exe", "KinetikStats.exe" }) { var f = Path.Combine(dir, exe); if (File.Exists(f)) File.Delete(f); }
+                var lib = Path.Combine(dir, "lib");
+                foreach (var name in OldLibs) { var f = Path.Combine(lib, name + ".dll"); if (File.Exists(f)) File.Delete(f); }
+                if (Directory.Exists(lib) && !Directory.EnumerateFileSystemEntries(lib).Any()) Directory.Delete(lib);
+                if (!Directory.EnumerateFileSystemEntries(dir).Any()) Directory.Delete(dir);
+            }
+            catch (Exception e) { Log(e); }
         }
-        catch (Exception e) { Log(e); }
     }
 
     // Runs at every start with admin rights: moves an elevated startup task that points at an unprotected exe
@@ -2848,8 +2860,7 @@ class StatsBar : Form
         Loc.Use(Cfg.Language);
         Theme.Migrate(Cfg.AppBackground);
         Theme.Use();
-        if (File.Exists(Shortcuts.LegacyDesktopPath))
-            try { File.Delete(Shortcuts.LegacyDesktopPath); Shortcuts.CreateDesktop(Cfg.TrayStyle); } catch (Exception e) { Program.Log(e); }
+        Shortcuts.MigrateLegacyDesktop(Cfg.TrayStyle);
         PcHistory.Start(() => Cfg.TrackChanges);
         ScreenTime.Start(() => Cfg.TrackScreenTime);
 
@@ -4246,7 +4257,7 @@ class GameWatch
     readonly StatsBar bar;
     Settings c { get { return bar.Cfg; } }
     // Documents\Kinetik: Sessions.csv, and recorded benchmarks in Benchmarks.
-    public static string DataDir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Kinetik Stats"); } }
+    public static string DataDir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "RavenVitals"); } }
     public static string BenchDir { get { return Path.Combine(DataDir, "Benchmarks"); } }
 
     public GameWatch(StatsBar bar) { this.bar = bar; }
@@ -5790,8 +5801,8 @@ const el=(t,c,p,x)=>{const e=document.createElement(t);if(c)e.className=c;if(p)p
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const css=v=>getComputedStyle(document.body).getPropertyValue(v).trim();
 let cat=[],byId={},srv={},srvList=[],colors={},themes=[],hist={},cap=600,interval=1000,seq=-1,last=null,fails=0,needHist=true,dead=false,editing=false,views=[],lock=null,serverTheme=0,editCard=null,built=false;
-let cfg=store.get('kinetik-web')||{};
-const save=()=>store.set('kinetik-web',cfg);
+let cfg=store.get('ravenvitals-web')||store.get('kinetik-web')||{};
+const save=()=>store.set('ravenvitals-web',cfg);
 const mono=()=>cfg.theme>=1;
 const page=()=>cfg.pages[cfg.page];
 const mk=k=>{const s=srv[k];return {key:k,t:s.t,s:s.s.slice()}};
@@ -6199,7 +6210,7 @@ static class PcHistory
     [DllImport("powrprof.dll")] static extern uint PowerReadFriendlyName(IntPtr root, IntPtr scheme, IntPtr sub, IntPtr setting, byte[] buffer, ref uint size);
     [DllImport("kernel32.dll")] static extern IntPtr LocalFree(IntPtr p);
 
-    static string FilePath { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KinetikStats", "Timeline.json"); } }
+    static string FilePath { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RavenVitals", "Timeline.json"); } }
 
     // Looks a minute after starting, then every 3 hours, while Settings → Timeline → Notice changes is on.
     public static void Start(Func<bool> enabled)
@@ -6930,7 +6941,7 @@ static class ScreenTime
     [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr parent, EnumProc proc, IntPtr l);
     const uint QueryLimited = 0x1000; // PROCESS_QUERY_LIMITED_INFORMATION
 
-    public static string Dir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KinetikStats", "ScreenTime"); } }
+    public static string Dir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RavenVitals", "ScreenTime"); } }
 
     // Watches while Settings → Screen time → Keep screen time is on.
     public static void Start(Func<bool> on)
@@ -7300,7 +7311,7 @@ static class Updates
         using (var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(seconds) })
         using (var req = new System.Net.Http.HttpRequestMessage(System.Net.Http.HttpMethod.Get, url))
         {
-            req.Headers.UserAgent.ParseAdd("KinetikStats/" + Current);
+            req.Headers.UserAgent.ParseAdd("RavenVitals/" + Current);
             if (accept != null) req.Headers.Accept.ParseAdd(accept);
             using (var resp = http.Send(req, System.Net.Http.HttpCompletionOption.ResponseHeadersRead))
             {
@@ -7347,14 +7358,14 @@ static class Updates
                     if (!Parse(Str(d, "tag_name"), out v, out suf)) continue;
                     var r = new Release { Version = v, Suffix = suf, Tag = Str(d, "tag_name"), Url = Str(d, "html_url") ?? Page };
                     var notes = Str(d, "body") ?? "";
-                    var m = Regex.Match(notes, @"SHA-256 of `KinetikStats\.exe`:?\*?\*?\s*`([0-9A-Fa-f]{64})`");
+                    var m = Regex.Match(notes, @"SHA-256 of `RavenVitals\.exe`:?\*?\*?\s*`([0-9A-Fa-f]{64})`");
                     if (m.Success) r.ExeSha = m.Groups[1].Value.ToUpperInvariant();
                     System.Text.Json.JsonElement assets;
                     if (d.TryGetProperty("assets", out assets) && assets.ValueKind == System.Text.Json.JsonValueKind.Array)
                         foreach (var a in assets.EnumerateArray())
                         {
                             var url = Str(a, "browser_download_url");
-                            if (Str(a, "name") == "KinetikStats.zip" && url != null && url.StartsWith(Downloads + r.Tag + "/")) r.ZipUrl = url;
+                            if (Str(a, "name") == "RavenVitals.zip" && url != null && url.StartsWith(Downloads + r.Tag + "/")) r.ZipUrl = url;
                         }
                     if (best == null || Compare(r.Version, r.Suffix, best.Version, best.Suffix) > 0) best = r;
                 }
@@ -7365,7 +7376,7 @@ static class Updates
         });
     }
 
-    // Downloads the release's zip into memory, checks KinetikStats.exe against the SHA-256 in its release notes, and
+    // Downloads the release's zip into memory, checks RavenVitals.exe against the SHA-256 in its release notes, and
     // stages and flushes the complete replacement set before moving installed files.
     // Previous files are retained in Old Versions, and incomplete installations roll back. done(error) runs on the UI thread; on success Kinetik restarts.
     public static void Install(Release r, Action<string> done, Control owner)
@@ -7375,8 +7386,8 @@ static class Updates
             string err = null;
             try
             {
-                if (r.ZipUrl == null) throw new IOException("This release has no KinetikStats.zip to install from.");
-                if (r.ExeSha == null) throw new IOException("This release doesn't list a checksum for KinetikStats.exe, so it can't be checked.");
+                if (r.ZipUrl == null) throw new IOException("This release has no RavenVitals.zip to install from.");
+                if (r.ExeSha == null) throw new IOException("This release doesn't list a checksum for RavenVitals.exe, so it can't be checked.");
                 var zip = GetBytes(r.ZipUrl, 64 << 20);
                 var files = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
                 long expanded = 0;
@@ -7398,10 +7409,10 @@ static class Updates
                         }
                     }
                 byte[] exe;
-                if (!files.TryGetValue(Program.ExeName, out exe)) throw new IOException("The download doesn't contain KinetikStats.exe.");
+                if (!files.TryGetValue(Program.ExeName, out exe)) throw new IOException("The download doesn't contain RavenVitals.exe.");
                 using (var sha = System.Security.Cryptography.SHA256.Create())
                     if (BitConverter.ToString(sha.ComputeHash(exe)).Replace("-", "") != r.ExeSha)
-                        throw new IOException("The downloaded KinetikStats.exe doesn't match the checksum in the release notes. Nothing was changed.");
+                        throw new IOException("The downloaded RavenVitals.exe doesn't match the checksum in the release notes. Nothing was changed.");
 
                 string dir = Path.GetDirectoryName(Application.ExecutablePath);
                 var backup = Path.Combine(dir, "Old Versions", "update-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss") + "-" + Guid.NewGuid().ToString("N"));
@@ -7445,11 +7456,11 @@ static class Updates
 // Settings as text: one "Name=value" line per setting, the same values as in the registry.
 static class Profiles
 {
-    public static string Dir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "KinetikStats", "Profiles"); } }
+    public static string Dir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "RavenVitals", "Profiles"); } }
 
     public static string Export(Settings c)
     {
-        var sb = new StringBuilder("# Kinetik Stats settings " + Updates.Current + "\r\n");
+        var sb = new StringBuilder("# RavenVitals settings " + Updates.Current + "\r\n");
         foreach (var f in typeof(Settings).GetFields(BindingFlags.Public | BindingFlags.Instance))
         {
             if (f.Name == "WebKey") continue; // a profile may be shared; the dashboard link's secret stays on this PC
@@ -7672,13 +7683,32 @@ static class Shortcuts
 {
     [DllImport("shell32.dll")] static extern void SHChangeNotify(int ev, int flags, IntPtr a, IntPtr b);
 
-    public static string DesktopPath { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Kinetik Stats.lnk"); } }
-    public static string LegacyDesktopPath { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Kinetik.lnk"); } }
+    public static string DesktopPath { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "RavenVitals.lnk"); } }
+    public static string[] LegacyDesktopPaths
+    {
+        get
+        {
+            string desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+            return new[] { Path.Combine(desktop, "Kinetik Stats.lnk"), Path.Combine(desktop, "Kinetik.lnk") };
+        }
+    }
+
+    // Creates the current shortcut before removing the older names, so a failed create never loses the shortcut.
+    public static void MigrateLegacyDesktop(int style)
+    {
+        bool old = false;
+        foreach (var path in LegacyDesktopPaths) if (File.Exists(path)) { old = true; break; }
+        if (!old) return;
+        if (!File.Exists(DesktopPath)) CreateDesktop(style);
+        if (!File.Exists(DesktopPath)) return;
+        foreach (var path in LegacyDesktopPaths)
+            try { File.Delete(path); } catch (Exception e) { Program.Log(e); }
+    }
 
     // A multi-size .ico of the chip logo in the chosen colour, for the shortcut (the exe's own icon is fixed at build time).
     static string IconFile(int style)
     {
-        var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KinetikStats");
+        var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RavenVitals");
         Directory.CreateDirectory(dir);
         if ((new DirectoryInfo(dir).Attributes & FileAttributes.ReparsePoint) != 0) throw new IOException("Icon folder is redirected");
         var path = Path.Combine(dir, "icon-" + style + ".v2.ico");
@@ -13025,9 +13055,9 @@ class SettingsForm : Form
 
         Header("Sessions and benchmarks");
         Switch(Icons.List, Theme.Accent, "Session summary", "SessionSummary", "When a game closes: play time, average FPS, 1% low and peak temperatures, saved to a log. Needs admin.");
-        Add(Icons.List, Theme.Accent, "Session log", "Documents\\Kinetik Stats\\Sessions.csv: one line per game session of a minute or more", Btn("Open folder", (s, e) => { Directory.CreateDirectory(GameWatch.DataDir); GameWatch.OpenFolder(GameWatch.DataDir); }));
+        Add(Icons.List, Theme.Accent, "Session log", "Documents\\RavenVitals\\Sessions.csv: one line per game session of a minute or more", Btn("Open folder", (s, e) => { Directory.CreateDirectory(GameWatch.DataDir); GameWatch.OpenFolder(GameWatch.DataDir); }));
         Switch(Icons.Bolt, Theme.Accent, "Hotkey: Ctrl+Shift+F11", "BenchHotkey", "Starts and stops recording a benchmark: every stat, each update, to a CSV file");
-        Add(Icons.Pulse, Theme.Accent, "Benchmarks", "Saved in Documents\\Kinetik Stats\\Benchmarks", Btn("Open folder", (s, e) => { Directory.CreateDirectory(GameWatch.BenchDir); GameWatch.OpenFolder(GameWatch.BenchDir); }));
+        Add(Icons.Pulse, Theme.Accent, "Benchmarks", "Saved in Documents\\RavenVitals\\Benchmarks", Btn("Open folder", (s, e) => { Directory.CreateDirectory(GameWatch.BenchDir); GameWatch.OpenFolder(GameWatch.BenchDir); }));
 
         Header("Look");
         Add(Icons.Text, Theme.Accent, "Labels", null,
@@ -13286,14 +13316,14 @@ class SettingsForm : Form
         var backupTools = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = false, BackColor = Theme.Card, Margin = Padding.Empty };
         backupTools.Controls.Add(Btn("Back up…", (s, e) =>
         {
-            using (var dlg = new SaveFileDialog { Filter = "Kinetik Stats settings (*.kinetik)|*.kinetik", FileName = "Kinetik Stats settings.kinetik" })
+            using (var dlg = new SaveFileDialog { Filter = "RavenVitals settings (*.kinetik)|*.kinetik", FileName = "RavenVitals settings.kinetik" })
                 if (dlg.ShowDialog(this) == DialogResult.OK)
                     try { c.Save(); File.WriteAllText(dlg.FileName, Profiles.Export(c)); }
                     catch (Exception ex) { MessageBox.Show(this, "Couldn't save the backup.\n\n" + ex.Message, "RavenVitals", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
         }));
         var restore = Btn("Restore…", (s, e) =>
         {
-            using (var dlg = new OpenFileDialog { Filter = "Kinetik Stats settings (*.kinetik)|*.kinetik" })
+            using (var dlg = new OpenFileDialog { Filter = "RavenVitals settings (*.kinetik)|*.kinetik" })
                 if (dlg.ShowDialog(this) == DialogResult.OK) LoadSettings(() => { Profiles.Import(c, File.ReadAllText(dlg.FileName)); c.Save(); return true; });
         });
         restore.Margin = new Padding(6, 0, 0, 0);
