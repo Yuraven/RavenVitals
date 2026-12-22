@@ -1,25 +1,27 @@
-# Kinetik Stats: taskbar system monitor, FPS counter and game overlay for Windows
+# RavenVitals: taskbar system monitor, FPS counter and game overlay for Windows
 
-![Kinetik Stats: the taskbar bar, game overlay, desktop widget and Settings window](screenshots/social-preview.png)
+![RavenVitals: the taskbar bar, game overlay, desktop widget and Settings window](screenshots/social-preview.png)
 
-[![Latest release](https://img.shields.io/github/v/release/WastedDesigner/Kinetik?label=download)](../../releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/WastedDesigner/Kinetik/total)](../../releases)
-[![License: GPL v3](https://img.shields.io/github/license/WastedDesigner/Kinetik)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/Yuraven/RavenVitals?label=download)](../../releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Yuraven/RavenVitals/total)](../../releases)
+[![License: GPL v3](https://img.shields.io/github/license/Yuraven/RavenVitals)](LICENSE)
 ![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
 
-**Kinetik Stats** is a free, open-source system monitor for the Windows 11 and Windows 10 taskbar, with a game overlay and an FPS counter. It shows live **CPU and GPU temperature, usage, clock speed and power draw**, **RAM**, **network upload and download speed**, **ping**, **disk activity**, and **Bluetooth headphone and controller battery levels**, right next to the system tray.
+> **RavenVitals is an independent fork of [Kinetik Stats v5.0.4](https://github.com/WastedDesigner/Kinetik)**, maintained by Yuraven and licensed under GPL-3.0-or-later. It is not affiliated with or endorsed by the original author. The original project and copyright notice remain credited in [PROVENANCE.md](PROVENANCE.md).
 
-Kinetik Stats is one of the **Kinetik** apps, alongside Kinetik Hub, Calendar, Clock, Dock, Feeds, Focus, Notes and Weather. Up to v3.2 it was called just Kinetik. Updating moves everything to the new name by itself: the exe becomes `KinetikStats.exe`, settings move to `HKCU\Software\KinetikStats`, and run at startup, profiles, screen time, the timeline and the `Documents\Kinetik Stats` folder come along. The first time it runs as administrator it also replaces the old `Kinetik` startup task.
+**RavenVitals** is a free, open-source system monitor for the Windows 11 and Windows 10 taskbar, with a game overlay and an FPS counter. It shows live **CPU and GPU temperature, usage, clock speed and power draw**, **RAM**, **network upload and download speed**, **ping**, **disk activity**, and **Bluetooth headphone and controller battery levels**, right next to the system tray.
+
+RavenVitals is based on the v5.0.4 source tree of **Kinetik Stats** from the Kinetik suite. It is an independent project and does not include the other Kinetik apps. For compatibility with existing installs, the executable, registry keys, startup entry, data folders and backup file names keep their original `KinetikStats` / `Kinetik Stats` identifiers.
 
 For gaming, its always-on-top **FPS overlay** shows the frame rate with **1% lows**, a **frame-time graph**, **render latency** and the **base frame rate before DLSS or FSR frame generation**, for DirectX, Vulkan and OpenGL games, without hooking into them. There's also a desktop widget with live graphs, notifications when your PC runs hot, and benchmark recording to CSV.
 
 Every stat can be switched on or off, reordered, restyled and grouped with dividers. It's a small portable app with no installer.
 
-> **About this project:** I originally made this for my own personal use and decided to share it in case anyone else finds it useful. If you run into a bug or have an idea for a feature, please [open an issue](../../issues). I'll do my best to look into it and implement what I can.
+> **About this fork:** RavenVitals is maintained by [Yuraven](https://github.com/Yuraven). The original Kinetik Stats was made by Akila Sella Hennedige and released under the GPL. If you run into a bug or have an idea for a feature, please [open an issue](../../issues). Pull requests are welcome too.
 
-![Kinetik Stats on the taskbar, one-line layout with dividers](screenshots/v3.2/bar-one-line.png)
+![RavenVitals on the taskbar, one-line layout with dividers](screenshots/v3.2/bar-one-line.png)
 
-**Latest version: v5.0.0.** [Download it from Releases](../../releases/latest).
+**Source version: v5.0.4.** [Build it from source](#building-from-source), or download a published build from [Releases](../../releases/latest).
 
 ## Contents
 
@@ -89,7 +91,7 @@ And with text labels instead of icons and dot-style dividers:
 
 <img src="screenshots/v3.2/widget.png" alt="The desktop widget in the Mono theme" align="right" width="300">
 
-Alongside the taskbar bar, Kinetik Stats can show a floating panel on your desktop, similar to LibreHardwareMonitor's gadget but more polished. Turn it on from the bar's right-click menu (**Desktop widget**) or in **Settings → Widget**.
+Alongside the taskbar bar, RavenVitals can show a floating panel on your desktop, similar to LibreHardwareMonitor's gadget but more polished. Turn it on from the bar's right-click menu (**Desktop widget**) or in **Settings → Widget**.
 
 - **Grouped and labelled:** stats sit under headings (Processor, Graphics, Memory, Network, Storage, System, Battery), with your CPU and GPU model names next to them
 - **Bars and graphs:** each stat can have a coloured usage bar and a scrolling history graph. CPU cores get a per-thread bar chart.
@@ -118,7 +120,7 @@ Everything about the widget is set on the **Widget** page in Settings:
 - **Hover graphs:** hover over any stat on the bar for its last minute as a graph, its minimum, average and maximum, and the processes using the most CPU, memory, GPU, disk or network
 - **Every monitor:** optionally put the bar on each monitor's taskbar
 - **Profiles:** save setups such as Gaming and Work and switch between them from the right-click menu, or back up every setting to a file
-- **Updates install themselves:** **Settings → About → Check for updates** downloads the new version, checks it against the checksum in the release notes, and restarts Kinetik Stats
+- **Updates install themselves:** **Settings → About → Check for updates** downloads the new version, checks it against the checksum in the release notes, and restarts RavenVitals
 - Optional run at startup. When it's running as admin, it's set up as an elevated scheduled task that runs a protected copy in `C:\Program Files\KinetikStats`, so there's no UAC prompt at login.
 - Update interval from 0.5 to 5 seconds
 - Shift the bar left if it overlaps other taskbar icons
@@ -143,7 +145,7 @@ The same overlay with icons instead of text labels:
 
 Turn it on from the bar's right-click menu (**Game overlay**), in **Settings → Overlay**, or with **Ctrl+Shift+F10**, which also works from inside a game.
 
-- **FPS counter:** shows the frame rate of whichever app is in front. It counts the frames Windows' graphics system reports, the same way PresentMon does, so it works with DirectX 9–12, OpenGL and Vulkan games without hooking into them. It needs Kinetik Stats to run as administrator.
+- **FPS counter:** shows the frame rate of whichever app is in front. It counts the frames Windows' graphics system reports, the same way PresentMon does, so it works with DirectX 9–12, OpenGL and Vulkan games without hooking into them. It needs RavenVitals to run as administrator.
 - **Its own contents:** choose which stats to show and drag them into any order, with optional dividers. The FPS counter can also go on the bar or the widget.
 - **Your look:** text labels (`CPU`, `GPU`, `FPS`…) or icons, size, and background opacity. Text has a soft shadow so it stays readable over bright scenes.
 - **Moving it:** drag it anywhere. It snaps to the screen's edges and top centre. **Lock position** makes it click-through, so your clicks go to the game. Unlock it from the bar's right-click menu.
@@ -160,7 +162,7 @@ Everything about the overlay is set on the **Overlay** page in Settings:
 
 ## Dashboard
 
-A full-screen view of everything Kinetik Stats measures, as a window or a web page. Both are off by default, and the extra readings are only measured while the window is open or a browser is showing the page.
+A full-screen view of everything RavenVitals measures, as a window or a web page. Both are off by default, and the extra readings are only measured while the window is open or a browser is showing the page.
 
 - **Dashboard window:** cards for CPU, GPU, memory, network, disk, temperatures, power, game FPS, CPU cores and system, each with the current reading, average, peak and a graph of the last 1–10 minutes. Open it from the right-click menu, **Ctrl+Shift+F9** or `KinetikStats.exe --dashboard`. The grid fits the window and scales its text, gauges and graphs to match.
 - **Web dashboard:** a phone-first page for watching your stats while you game, in a browser on this PC or, if you allow it, other devices on your network. It shows every stat as a tile, in pages you build on the device itself (Game, Network and All to start): tap the pencil to add, remove and reorder tiles, set columns per page, rename or add pages, and swipe between them. Settings has the theme, graph span, text size, row height, graphs on/off, keep screen on (needs HTTPS in most browsers) and full screen. Layout is saved per device, so the Layout editor only affects the window. Every request needs the secret key in the link shown in Settings, and **New link** replaces it. Profiles and backups leave the key out.
@@ -184,7 +186,7 @@ How long you used each app, day by day, and what each one asked of your PC. Open
 - **Today, yesterday, the last 7 or 30 days, or any earlier day:** total screen time, first and last use, the most used app, the busiest hour (or day), unlocks and how many apps you used
 - **Hour by hour** for a day, or **day by day** for a range, as a bar chart. Hover a bar for its time.
 - **Apps:** each app with its icon and how long it was in front, plus the processor time, average memory and disk reads and writes it used, in front or in the background. Sort by any of them.
-- **How it counts:** Kinetik Stats notes the app in front every 5 seconds. After 5 minutes without keyboard or mouse input it stops counting, unless a video or game fills the screen, and it doesn't count while the PC is locked. Processor, memory and disk use are added up for every app once a minute.
+- **How it counts:** RavenVitals notes the app in front every 5 seconds. After 5 minutes without keyboard or mouse input it stops counting, unless a video or game fills the screen, and it doesn't count while the PC is locked. Processor, memory and disk use are added up for every app once a minute.
 - **What's kept:** app names and their exe paths only, never window titles or what's on screen. One small file a day in `%LocalAppData%\KinetikStats\ScreenTime`, deleted after 400 days. Switch it off or clear it on the same page.
 
 ## Timeline and Crashes
@@ -192,20 +194,20 @@ How long you used each app, day by day, and what each one asked of your PC. Open
 Two pages in Settings that help answer "what changed?" and "why did that crash?". Everything stays on your PC.
 
 - **Timeline:** what was installed, updated, removed or switched on, day by day: apps, Windows updates, graphics, audio and network drivers, apps that start with Windows, BIOS, memory, drives, the power plan, Game Mode, hardware-accelerated GPU scheduling and Memory integrity. A **This PC now** card sums up the current Windows version, graphics driver, BIOS, memory and power plan, with when each last changed. Filter by kind or search.
-  - Windows updates and Windows Installer apps come from Windows' own logs, with their exact time. Everything else is noticed by comparing a small snapshot of the PC (in `%LocalAppData%\KinetikStats\Timeline.json`) when Kinetik Stats starts and every 3 hours, so its time is approximate (shown with a `~`). Turn it off with **Notice changes** on the same page.
+  - Windows updates and Windows Installer apps come from Windows' own logs, with their exact time. Everything else is noticed by comparing a small snapshot of the PC (in `%LocalAppData%\KinetikStats\Timeline.json`) when RavenVitals starts and every 3 hours, so its time is approximate (shown with a `~`). Turn it off with **Notice changes** on the same page.
 - **Crashes:** app crashes, apps that stopped responding, graphics driver resets, blue screens, sudden shutdowns and hardware (WHEA) errors from the last 60 days, read from Windows' event logs. Click one for what it means in plain words, what to try, and what changed on the PC in the 3 days before. A crash inside a graphics driver or an overlay (Steam, Discord, RivaTuner, OBS) says so. Neither page needs admin rights.
 
 ## Themes
 
-**Settings → Theme** sets how Kinetik Stats' own windows, menus and hover cards look: **Match Windows**, Graphite, OLED black, Midnight, Nord, Mocha, Forest, Light or Paper, with a Sky, Violet, Mint, Amber, Rose or Coral accent, or your Windows accent colour. The title bar follows the theme too.
+**Settings → Theme** sets how RavenVitals' own windows, menus and hover cards look: **Match Windows**, Graphite, OLED black, Midnight, Nord, Mocha, Forest, Light or Paper, with a Sky, Violet, Mint, Amber, Rose or Coral accent, or your Windows accent colour. The title bar follows the theme too.
 
-The theme is shared by every Kinetik app (the Hub, Calendar, Clock, Dock, Feeds, Focus, Notes and Weather), so picking it once changes them all. Each app's right-click menu also has **App theme**.
+The theme is shared with the other Kinetik apps (the Hub, Calendar, Clock, Dock, Feeds, Focus, Notes and Weather), so picking it once changes them all. Each app's right-click menu also has **App theme**.
 
 ![The Theme page in Settings](screenshots/v5.0/settings-theme.png) Widgets keep their own themes, which now include **OLED black** and **Mocha**, plus **Match app theme**, which follows the app theme and accent colour.
 
 ## Notifications
 
-Kinetik Stats can tell you when something needs attention, using Windows' own notifications (so Focus assist and Do not disturb apply). Pick them in **Settings → General → Notifications**:
+RavenVitals can tell you when something needs attention, using Windows' own notifications (so Focus assist and Do not disturb apply). Pick them in **Settings → General → Notifications**:
 
 - the CPU or GPU staying above its warning temperature for 30 seconds
 - a Bluetooth device's battery, or the laptop's, dropping below its warning level
@@ -214,11 +216,11 @@ Kinetik Stats can tell you when something needs attention, using Windows' own no
 
 ## Download and use
 
-1. Download `KinetikStats.zip` from the [Releases](../../releases/latest) page and extract it to a folder of your choice. It contains `KinetikStats.exe`. Kinetik Stats needs the free [.NET 8 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/8.0) from Microsoft; Windows offers to get it the first time if it's missing.
+1. Download `KinetikStats.zip` from the [Releases](../../releases/latest) page and extract it to a folder of your choice. It contains `KinetikStats.exe`. RavenVitals needs the free [.NET 8 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/8.0) from Microsoft; Windows offers to get it the first time if it's missing.
 2. Run `KinetikStats.exe`. The bar appears on your taskbar next to the tray icons.
 3. **Right-click** the bar and choose **Settings…** to customise it, or **Arrange stats…** to go straight to the order and icons.
 
-It's portable, with no installer: one exe, with the LibreHardwareMonitor library that reads CPU temperature and AMD / Intel GPUs built in. (If you turn on Run at startup as administrator, Kinetik Stats copies itself to `C:\Program Files\KinetikStats`, so the elevated startup task runs a copy only admins can change.) Settings are saved in the registry at `HKCU\Software\KinetikStats`.
+It's portable, with no installer: one exe, with the LibreHardwareMonitor library that reads CPU temperature and AMD / Intel GPUs built in. (If you turn on Run at startup as administrator, RavenVitals copies itself to `C:\Program Files\KinetikStats`, so the elevated startup task runs a copy only admins can change.) Settings are saved in the registry at `HKCU\Software\KinetikStats`.
 
 **Updating:** from v3.0.0 on, use **Settings → About → Check for updates**, which installs the new version for you. Or right-click the bar, choose **Exit**, extract the new zip over your old folder (replacing `KinetikStats.exe`) and run it again. Your settings carry over. The `lib` folder earlier versions needed can be deleted.
 
@@ -238,7 +240,7 @@ Windows SmartScreen may warn you because the exe isn't code-signed. Click **More
 | **Screen time** | Screen time for a day or a range, hour-by-hour or day-by-day chart, apps by screen time, processor, memory or disk, **Keep screen time** and **Clear history**. |
 | **Timeline** | What changed on this PC, day by day, a **This PC now** summary, filters, search, **Check now**, and **Notice changes**. |
 | **Crashes** | Crashes, freezes, driver resets, blue screens, sudden shutdowns and hardware errors from the last 60 days, each explained, plus a link to Windows' Reliability Monitor. |
-| **Theme** | The theme and accent colour of every Kinetik app's windows and menus. |
+| **Theme** | The theme and accent colour of RavenVitals' windows and menus. |
 | **General** | Update interval, shift left, left-click action, hide in fullscreen, show on all taskbars, tray icon (spinning, with a choice of backgrounds), taskbar button, desktop shortcut, warning limits, notifications, profiles and backup, run at startup, restart as administrator, and restore default settings. |
 | **About** | Version number, **Check for updates** (installs a newer version for you), **Include test versions**, and copyright. |
 
@@ -267,12 +269,12 @@ Windows SmartScreen may warn you because the exe isn't code-signed. Click **More
 
 ## CPU temperature
 
-Windows doesn't provide CPU temperatures to normal apps, so Kinetik Stats reads them through [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor)'s library, which is built into the exe. This requires:
+Windows doesn't provide CPU temperatures to normal apps, so RavenVitals reads them through [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor)'s library, which is built into the exe. This requires:
 
 - **Administrator rights:** right-click the bar and choose **Restart as administrator**. To have it start elevated automatically, turn on **Run at startup** while it's running as admin.
-- **The PawnIO driver:** it's installed along with the LibreHardwareMonitor app, or you can get it from [pawnio.eu](https://pawnio.eu). If it's missing, **Settings → General** says so and has a **Get PawnIO** button. Restart Kinetik Stats after installing it.
+- **The PawnIO driver:** it's installed along with the LibreHardwareMonitor app, or you can get it from [pawnio.eu](https://pawnio.eu). If it's missing, **Settings → General** says so and has a **Get PawnIO** button. Restart RavenVitals after installing it.
 
-Without these, Kinetik Stats falls back to what Windows provides itself:
+Without these, RavenVitals falls back to what Windows provides itself:
 
 - **CPU power** comes from Windows' built-in power meter, which works without admin rights or a driver on most PCs.
 - **CPU temperature** comes from the ACPI thermal zone on PCs that report a believable one, which most laptops do. It's approximate, and the bar's tooltip says so. Desktops usually report a fixed dummy value, which is ignored.
@@ -307,6 +309,8 @@ On PCs with more than one GPU (for example, a desktop card plus the processor's 
 - Ping uses ICMP, which some networks and servers block. If it always shows the warning colour, try another address such as `8.8.8.8`.
 
 ## Version history
+
+The entries below are the upstream **Kinetik Stats** version history. Changes made in this fork are recorded in [PROVENANCE.md](PROVENANCE.md).
 
 ### v5.0.0
 
@@ -501,7 +505,7 @@ Found a bug or want a feature? [Open an issue](../../issues) and include your Wi
 
 ## License
 
-Copyright © 2026 Akila Sella Hennedige.
+Original copyright © 2026 Akila Sella Hennedige. Modifications © 2026 Yuraven.
 
 Released under the [GNU General Public License v3.0](LICENSE) (GPL-3.0-or-later). You're free to use, study, modify and share it, including commercially, as long as anything you distribute that's based on it is also released under the GPL with its source code available.
 

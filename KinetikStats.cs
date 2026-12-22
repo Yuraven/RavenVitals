@@ -12,7 +12,7 @@
 // option) any later version. It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
 // without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the LICENSE
 // file or <https://www.gnu.org/licenses/> for details.
-// Modified 2026-12-22: added English / Simplified Chinese language switching (see PROVENANCE.md).
+// Modified 2026-12-22: added English / Simplified Chinese language switching and renamed the app to RavenVitals (see PROVENANCE.md).
 #nullable disable
 using System;
 using System.Collections.Generic;
@@ -36,9 +36,9 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: AssemblyTitle("Kinetik Stats")]
-[assembly: AssemblyDescription("Kinetik Stats: taskbar overlay showing PC stats and device battery levels")]
-[assembly: AssemblyProduct("Kinetik Stats")]
+[assembly: AssemblyTitle("RavenVitals")]
+[assembly: AssemblyDescription("RavenVitals: taskbar overlay showing PC stats and device battery levels")]
+[assembly: AssemblyProduct("RavenVitals")]
 [assembly: AssemblyCompany("Akila Sella Hennedige")]
 [assembly: AssemblyCopyright("Copyright © 2026 Akila Sella Hennedige. GNU GPL v3.")]
 [assembly: AssemblyVersion("5.0.4.0")]
@@ -371,7 +371,7 @@ class Settings
     public void Load()
     {
         try { LoadCore(); }
-        catch (Exception ex) { Unreadable = true; Sanitize(); MessageBox.Show("Kinetik Stats could not read all saved settings. Saving is disabled until restart. " + ex.Message, "Kinetik Stats"); }
+        catch (Exception ex) { Unreadable = true; Sanitize(); MessageBox.Show("RavenVitals could not read all saved settings. Saving is disabled until restart. " + ex.Message, "RavenVitals"); }
     }
 
     void LoadCore()
@@ -394,7 +394,7 @@ class Settings
                 catch { Unreadable = true; }
             }
             Sanitize();
-            if (Unreadable) MessageBox.Show("Some Kinetik Stats settings could not be converted. Original values were kept; saving is disabled until restart.", "Kinetik Stats");
+            if (Unreadable) MessageBox.Show("Some RavenVitals settings could not be converted. Original values were kept; saving is disabled until restart.", "RavenVitals");
             if (k.GetValue("SettingsVersion") == null || SettingsVersion < 2)
             {
                 // v1.0 had three fixed dividers with on/off switches; keep only the ones that were switched on.
@@ -2431,8 +2431,8 @@ static class Program
             using (var k = Registry.CurrentUser.OpenSubKey(Settings.Key))
                 if (k != null && k.GetValue("Order") != null) return;
             if (!File.Exists(FolderBackup)) return;
-            if (MessageBox.Show("There are saved Kinetik Stats settings in this folder, from " + File.GetLastWriteTime(FolderBackup).ToString("d MMM yyyy, h:mm tt") +
-                    ".\n\nRestore them?", "Kinetik Stats", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            if (MessageBox.Show("There are saved RavenVitals settings in this folder, from " + File.GetLastWriteTime(FolderBackup).ToString("d MMM yyyy, h:mm tt") +
+                    ".\n\nRestore them?", "RavenVitals", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             var c = new Settings();
             Profiles.Import(c, File.ReadAllText(FolderBackup));
             c.Save();
@@ -2567,7 +2567,7 @@ static class Program
             {
                 if (Convert.ToInt32(k.GetValue("StartupMovedToKinetikStats", 0)) == 1) return;
                 // Startup: the old Run entries and logon tasks go, and run at startup is set up again under the new name.
-                // Deleting an old elevated task needs admin, so until Kinetik Stats runs as administrator it's left to start the old copy.
+                // Deleting an old elevated task needs admin, so until RavenVitals runs as administrator it's left to start the old copy.
                 bool wanted = false, oldTask = false;
                 foreach (var name in LegacyNames)
                 {
@@ -2679,7 +2679,7 @@ static class Program
         var xml =
             "<?xml version=\"1.0\" encoding=\"UTF-16\"?>\r\n" +
             "<Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">\r\n" +
-            "  <RegistrationInfo><Description>Starts Kinetik Stats when you sign in.</Description></RegistrationInfo>\r\n" +
+            "  <RegistrationInfo><Description>Starts RavenVitals when you sign in.</Description></RegistrationInfo>\r\n" +
             "  <Triggers><LogonTrigger><Enabled>true</Enabled><UserId>" + user + "</UserId></LogonTrigger></Triggers>\r\n" +
             "  <Principals><Principal id=\"Author\"><UserId>" + user + "</UserId><LogonType>InteractiveToken</LogonType>" +
             "<RunLevel>" + (elevated ? "HighestAvailable" : "LeastPrivilege") + "</RunLevel></Principal></Principals>\r\n" +
@@ -3077,7 +3077,7 @@ class StatsBar : Form
         if (Cfg.TrayIcon && tray == null)
         {
             trayStyle = Cfg.TrayStyle;
-            tray = new NotifyIcon { Icon = TrayIconArt.Frame(trayStyle, SystemInformation.SmallIconSize.Width, 0), Text = "Kinetik Stats", ContextMenuStrip = menu };
+            tray = new NotifyIcon { Icon = TrayIconArt.Frame(trayStyle, SystemInformation.SmallIconSize.Width, 0), Text = "RavenVitals", ContextMenuStrip = menu };
             tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) OpenSettings(null); };
             tray.BalloonTipClicked += (s, e) => { if (noteClick != null) noteClick(); };
             tray.Visible = true;
@@ -3094,7 +3094,7 @@ class StatsBar : Form
         if (Cfg.Wants("Cpu")) parts.Add("CPU " + s.Cpu.ToString("0") + "%");
         parts.Add("RAM " + s.RamLoad + "%");
         if (s.HasGpu) parts.Add("GPU " + s.GpuUtil.ToString("0") + "%");
-        var text = "Kinetik Stats\n" + string.Join(" · ", parts);
+        var text = "RavenVitals\n" + string.Join(" · ", parts);
         if (text.Length > 63) text = text.Substring(0, 63);
         if (text != trayText) { trayText = text; tray.Text = text; }
     }
@@ -4156,7 +4156,7 @@ class StatsBar : Form
         {
             if (noteIcon == null)
             {
-                noteIcon = new NotifyIcon { Icon = TrayIconArt.Frame(Cfg.TrayStyle, SystemInformation.SmallIconSize.Width, 0), Text = "Kinetik Stats" };
+                noteIcon = new NotifyIcon { Icon = TrayIconArt.Frame(Cfg.TrayStyle, SystemInformation.SmallIconSize.Width, 0), Text = "RavenVitals" };
                 noteIcon.BalloonTipClicked += (s, e) => { if (noteClick != null) noteClick(); };
             }
             if (!noteTimerHooked)
@@ -4370,9 +4370,9 @@ class GameWatch
     {
         if (writer != null) { StopRecording(); return; }
         var s = bar.Sampler.Snap;
-        string app = s.GameName != "" ? s.GameName : s.FpsApp != "" ? s.FpsApp : "Kinetik Stats";
+        string app = s.GameName != "" ? s.GameName : s.FpsApp != "" ? s.FpsApp : "RavenVitals";
         app = new string(app.Where(ch => char.IsLetterOrDigit(ch) || ch == '-' || ch == '_').ToArray());
-        if (app == "") app = "Kinetik Stats";
+        if (app == "") app = "RavenVitals";
         recordPath = Path.Combine(BenchDir,
             app + " " + DateTime.Now.ToString("yyyy-MM-dd HH.mm.ss") + ".csv");
         try
@@ -4384,7 +4384,7 @@ class GameWatch
         catch (Exception e) { writer = null; bar.Notify("Couldn't start recording", e.Message, null); return; }
         rows = 0; recFpsSum = 0; recFpsCount = 0;
         c.Recording = true;
-        bar.Notify("Recording benchmark", (c.BenchHotkey ? "Press Ctrl+Shift+F11 again to stop." : "Use the Kinetik Stats menu to stop.") + (Program.IsAdmin ? "" : " FPS needs admin."), null);
+        bar.Notify("Recording benchmark", (c.BenchHotkey ? "Press Ctrl+Shift+F11 again to stop." : "Use the RavenVitals menu to stop.") + (Program.IsAdmin ? "" : " FPS needs admin."), null);
     }
 
     void Record(Snapshot s)
@@ -5641,7 +5641,7 @@ static class WebDash
         if (path == "/favicon.ico") { Send(stream, 404, "text/plain", ""); return; }
         if (string.IsNullOrEmpty(c.WebKey) || !Same(key, c.WebKey))
         {
-            Send(stream, 403, "text/html; charset=utf-8", "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'><body style='font:16px system-ui;background:#141418;color:#ececf0;padding:24px'><h2>Kinetik Stats</h2><p>This link isn't valid any more. Get the current one from Kinetik Stats: Settings, Dashboard.</p>");
+            Send(stream, 403, "text/html; charset=utf-8", "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'><body style='font:16px system-ui;background:#141418;color:#ececf0;padding:24px'><h2>RavenVitals</h2><p>This link isn't valid any more. Get the current one from RavenVitals: Settings, Dashboard.</p>");
             return;
         }
         if (path == "/") Send(stream, 200, "text/html; charset=utf-8", Page);
@@ -5674,7 +5674,7 @@ static class WebDash
     // stats out itself, in pages of cards the visitor edits on their own device.
     const string Page = @"<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>
 <meta name='theme-color' content='#141418'><meta name='mobile-web-app-capable' content='yes'><meta name='apple-mobile-web-app-capable' content='yes'><meta name='apple-mobile-web-app-status-bar-style' content='black-translucent'>
-<title>Kinetik Stats</title>
+<title>RavenVitals</title>
 <style>
 :root{--bg:#141418;--card:#1e1e24;--line:#2c2c34;--text:#ececf0;--sub:#9696a2;--dim:#2a2a32;--alt:#4cc2ff;--acc:#4cc2ff;--warn:#ffb628;--hot:#ff6e6e}
 body.term{--bg:#030a05;--card:#030a05;--line:#228c3e;--text:#5aff78;--sub:#2eaa50;--dim:rgba(90,255,120,.22);--alt:#cdffd7;--acc:#5aff78}
@@ -5764,7 +5764,7 @@ dialog input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
 .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
 .hint{color:var(--sub);font-size:12px;margin:6px 0 0}
 </style></head><body>
-<header><span id='dot' class='bad'></span><h1 id='h1'>Kinetik Stats</h1><div id='meta'></div><div id='tabs'></div>
+<header><span id='dot' class='bad'></span><h1 id='h1'>RavenVitals</h1><div id='meta'></div><div id='tabs'></div>
 <button id='aw' class='ib' aria-label='Keep screen on'><svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='4'/><path d='M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2'/></svg></button>
 <button id='fs' class='ib' aria-label='Full screen'><svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'/></svg></button>
 <button id='ed' class='ib' aria-label='Edit layout'><svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 20l4-1 11-11-3-3L5 16z'/></svg></button>
@@ -5805,7 +5805,7 @@ function label(c,id){const s=srv[c.key];return (s&&s.lb[id])||(byId[id]||{}).l||
 function family(id){return (byId[id]||{}).f}
 function applyLook(){document.body.className=(['','mono term','mono amber','mono yellow'][cfg.theme]||'')+(editing?' editing':'')+(cfg.fit?' fit':'');
  document.documentElement.style.setProperty('--scale',cfg.scale/100);$('grid').style.setProperty('--row',cfg.row+'px');
- const h=$('h1');h.textContent=mono()?'kinetik:~$ dash --live':'Kinetik Stats';if(mono())el('span','cur',h);
+ const h=$('h1');h.textContent=mono()?'ravenvitals:~$ dash --live':'RavenVitals';if(mono())el('span','cur',h);
  document.querySelector('meta[name=theme-color]').setAttribute('content',css('--bg'))}
 function tabs(){const t=$('tabs');t.textContent='';cfg.pages.forEach((p,i)=>{const b=el('button',i===cfg.page?'on':'',t,mono()?p.n.toLowerCase():p.n);b.onclick=()=>go(i)})}
 function go(i){cfg.page=(i+cfg.pages.length)%cfg.pages.length;save();build()}
@@ -5903,7 +5903,7 @@ $('srow').oninput=e=>{cfg.row=+e.target.value;save();applyLook();render()};
 $('sfit').onchange=e=>{cfg.fit=e.target.checked;save();build()};
 $('sgr').onchange=e=>{cfg.graphs=e.target.checked;save();build()};
 $('aw').onclick=()=>awake(!cfg.awake);
-if(fsEl.requestFullscreen||fsEl.webkitRequestFullscreen)$('fs').onclick=fullscreen;else $('fs').onclick=()=>alert('This browser has no full screen for web pages. On iPhone: Share, then Add to Home Screen, and open Kinetik from the new icon.');
+if(fsEl.requestFullscreen||fsEl.webkitRequestFullscreen)$('fs').onclick=fullscreen;else $('fs').onclick=()=>alert('This browser has no full screen for web pages. On iPhone: Share, then Add to Home Screen, and open RavenVitals from the new icon.');
 $('srs').onclick=()=>{if(confirm('Reset all pages and settings on this device?')){cfg={};ensure();save();$('set').close();build()}};
 let sx=0,sy=0;
 $('grid').addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
@@ -5911,7 +5911,7 @@ $('grid').addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-s
 async function poll(){if(dead)return;let wait=interval;
  if(document.hidden){needHist=true;setTimeout(poll,2000);return}
  try{const r=await fetch('data?k='+encodeURIComponent(key)+(needHist?'&hist=1':''),{cache:'no-store'});
-  if(r.status===403){dead=true;$('off').textContent='This link isn\'t valid any more. Get the current one from Kinetik Stats: Settings, Dashboard.';$('off').style.display='block';return}
+  if(r.status===403){dead=true;$('off').textContent='This link isn\'t valid any more. Get the current one from RavenVitals: Settings, Dashboard.';$('off').style.display='block';return}
   if(!r.ok)throw new Error(r.status);
   const d=await r.json();interval=d.interval||1000;cap=d.cap||600;
   if(d.cat){cat=d.cat;byId={cores:{id:'cores',l:'CPU cores',g:'CPU',f:null}};cat.forEach(s=>byId[s.id]=s);colors=d.colors||colors;themes=d.themes||themes;serverTheme=d.theme||0;srvList=d.cards||[];srv={};srvList.forEach(s=>srv[s.k]=s)}
@@ -5919,7 +5919,7 @@ async function poll(){if(dead)return;let wait=interval;
   else if(d.seq!==seq){if(d.seq-seq>3)needHist=true;for(const id in d.v){const a=hist[id]||(hist[id]=[]);a.push(d.v[id]);if(a.length>cap)a.splice(0,a.length-cap)}}
   seq=d.seq;last=d;fails=0;$('off').style.display='none';$('dot').className='';
   if(!built&&cat.length){ensure();save();build();$('aw').className='ib'+(cfg.awake?' on':'');if(cfg.awake){awake(true);document.addEventListener('pointerdown',()=>{if(cfg.awake)awake(true)},{once:true})}}else render()}
- catch(e){fails++;needHist=true;$('dot').className='bad';if(fails>1){$('off').textContent='Lost contact with Kinetik Stats. Retrying…';$('off').style.display='block'}wait=Math.min(10000,interval*fails)}
+ catch(e){fails++;needHist=true;$('dot').className='bad';if(fails>1){$('off').textContent='Lost contact with RavenVitals. Retrying…';$('off').style.display='block'}wait=Math.min(10000,interval*fails)}
  setTimeout(poll,wait)}
 window.addEventListener('resize',()=>{layout();render()});
 window.addEventListener('orientationchange',()=>setTimeout(()=>{layout();render()},200));
@@ -7234,9 +7234,9 @@ static class ScreenTime
 // opens the release page in the browser, where the user downloads it themselves.
 static class Updates
 {
-    const string Repo = "https://api.github.com/repos/Yuraven/KinetikStats/releases";
-    const string Page = "https://github.com/Yuraven/KinetikStats/releases/latest";
-    const string Downloads = "https://github.com/Yuraven/KinetikStats/releases/download/";
+    const string Repo = "https://api.github.com/repos/Yuraven/RavenVitals/releases";
+    const string Page = "https://github.com/Yuraven/RavenVitals/releases/latest";
+    const string Downloads = "https://github.com/Yuraven/RavenVitals/releases/download/";
 
     public class Release
     {
@@ -7407,7 +7407,7 @@ static class Updates
                 var backup = Path.Combine(dir, "Old Versions", "update-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss") + "-" + Guid.NewGuid().ToString("N"));
                 KinetikSuite.FileTransaction.Install(dir, files, backup);
             }
-            catch (UnauthorizedAccessException) { err = "Kinetik Stats can't write to its folder. Run it as administrator, or update by hand."; }
+            catch (UnauthorizedAccessException) { err = "RavenVitals can't write to its folder. Run it as administrator, or update by hand."; }
             catch (Exception e) { err = e.Message; }
             try
             {
@@ -7435,7 +7435,7 @@ static class Updates
 
     public static void OpenUrl(string url)
     {
-        if (!url.StartsWith("https://github.com/Yuraven/KinetikStats/")) url = Page;
+        if (!url.StartsWith("https://github.com/Yuraven/RavenVitals/")) url = Page;
         try { Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), "\"" + url + "\"")); }
         catch { }
     }
@@ -7624,7 +7624,7 @@ class TaskbarButtonForm : Form
     public TaskbarButtonForm(StatsBar bar)
     {
         this.bar = bar;
-        Text = "Kinetik Stats";
+        Text = "RavenVitals";
         ShowInTaskbar = true;
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.Manual;
@@ -7730,7 +7730,7 @@ static class Shortcuts
             Action<string, object> set = (name, v) => t.InvokeMember(name, BindingFlags.SetProperty, null, lnk, new[] { v });
             set("TargetPath", Application.ExecutablePath);
             set("WorkingDirectory", Path.GetDirectoryName(Application.ExecutablePath));
-            set("Description", "Kinetik Stats: live PC stats on your taskbar and desktop");
+            set("Description", "RavenVitals: live PC stats on your taskbar and desktop");
             string ico;
             try { ico = IconFile(style) + ",0"; } catch (Exception ex) { ico = Application.ExecutablePath + ",0"; Program.Log(ex); }
             set("IconLocation", ico);
@@ -8623,7 +8623,7 @@ class WidgetForm : Form
             Snap = () => c.WidgetSnap, SetSnap = v => { c.WidgetSnap = v; changed(); },
         }.AddLook(menu.Items);
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("Kinetik Stats settings…", null, (s, e) => bar.OpenSettings(null));
+        menu.Items.Add("RavenVitals settings…", null, (s, e) => bar.OpenSettings(null));
         foreach (var mi in menu.Items.OfType<ToolStripMenuItem>()) if (mi.HasDropDownItems) mi.DropDown.Renderer = menu.Renderer; // dark submenus too
     }
 
@@ -9371,7 +9371,7 @@ class OverlayForm : Form
         menu.Items.Add(lockItem);
         menu.Items.Add("Hide overlay", null, (s, e) => bar.SetOverlay(false));
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("Kinetik Stats settings…", null, (s, e) => bar.OpenSettings(null));
+        menu.Items.Add("RavenVitals settings…", null, (s, e) => bar.OpenSettings(null));
         menu.Opening += (s, e) => Loc.Menu(menu);
         animTimer.Tick += (s, e) => { animTimer.Interval = 1000 / Math.Max(10, c.AnimFps); AnimFrame(); };
         animTimer.Start();
@@ -9674,7 +9674,7 @@ class DashboardForm : Form
     {
         this.bar = bar;
         var c = bar.Cfg;
-        Text = "Kinetik Stats dashboard";
+        Text = "RavenVitals dashboard";
         Icon = TrayIconArt.Frame(c.TrayStyle, SystemInformation.IconSize.Width, 0);
         using (var st = Assembly.GetExecutingAssembly().GetManifestResourceStream("icon.ico"))
             if (st != null) Icon = new Icon(st);
@@ -9780,7 +9780,7 @@ class DashboardForm : Form
         // Header: a title (a shell prompt in the terminal), the hardware and uptime, then the graph length and theme buttons
         if (L.Term)
         {
-            string prompt = "kinetik@" + Environment.MachineName.ToLowerInvariant() + ":~$ dashboard --live";
+            string prompt = "ravenvitals@" + Environment.MachineName.ToLowerInvariant() + ":~$ dashboard --live";
             Str(g, prompt, fHead, L.Text, pad, 12 * k);
             if (DateTime.Now.Second % 2 == 0) // a blinking cursor (the window repaints with every update)
                 using (var b = new SolidBrush(L.Text)) g.FillRectangle(b, pad + g.MeasureString(prompt, fHead).Width, 15 * k, 9 * k, 16 * k);
@@ -11930,7 +11930,7 @@ class SettingsForm : Form
     {
         this.bar = bar; c = bar.Cfg;
         Theme.Use(); // another Kinetik app may have changed the suite's theme since
-        Text = "Kinetik Stats";
+        Text = "RavenVitals";
         Icon = TrayIconArt.Frame(c.TrayStyle, SystemInformation.IconSize.Width, 0);
         ClientSize = new Size(880, 700);
         MinimumSize = new Size(800, 520);
@@ -11966,7 +11966,7 @@ class SettingsForm : Form
             var g = e.Graphics; g.Clear(Theme.Nav);
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
             if (logo != null) g.DrawImage(logo, new Rectangle(22, 24, 24, 24));
-            TextRenderer.DrawText(g, "Kinetik Stats", Theme.UI(12.5f, FontStyle.Bold), new Point(54, 25), Theme.Text, TextFormatFlags.NoPadding);
+            TextRenderer.DrawText(g, "RavenVitals", Theme.UI(12.5f, FontStyle.Bold), new Point(54, 25), Theme.Text, TextFormatFlags.NoPadding);
         };
         brand.Disposed += (s, e) => { if (logo != null) logo.Dispose(); };
         version = new Label { Text = "v" + VersionText, Font = Theme.UI(8.5f), ForeColor = Theme.Sub, BackColor = Theme.Nav, AutoSize = false, Height = 40, Dock = DockStyle.Bottom, Padding = new Padding(22, 0, 0, 0), TextAlign = ContentAlignment.MiddleLeft };
@@ -12063,7 +12063,7 @@ class SettingsForm : Form
         { "Screen time", "How long you used each app, day by day, and what each one asked of your PC." },
         { "Timeline", "What was installed, updated, removed or switched on, day by day." },
         { "Crashes", "Crashes, freezes, driver resets, blue screens and sudden shutdowns, explained." },
-        { "Theme", "How Kinetik Stats and the other Kinetik apps look." },
+        { "Theme", "How RavenVitals and the other Kinetik apps look." },
         { "General", "Language, updates, warnings, notifications, profiles and startup." },
         { "About", "Version, updates and licence." },
     };
@@ -12352,7 +12352,7 @@ class SettingsForm : Form
         addBtn.Margin = new Padding(0, 0, 8, 0);
         var resetBtn = Btn("Reset order", (s, e) =>
         {
-            if (MessageBox.Show(this, "Put every stat back in its original order and remove all dividers?", "Kinetik Stats", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+            if (MessageBox.Show(this, "Put every stat back in its original order and remove all dividers?", "RavenVitals", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
             c.Order = Settings.DefaultOrder;
             Apply(); RefreshPage();
         });
@@ -12636,7 +12636,7 @@ class SettingsForm : Form
         Header("Changes");
         var counts = PcHistory.Kinds.Select(k => h.Events.Count(e => e.K == k)).ToArray();
         var filters = new[] { "Everything (" + h.Events.Count + ")" }.Concat(PcHistory.KindNames.Select((n, i) => n + " (" + counts[i] + ")")).ToArray();
-        var feed = new Feed(RowW) { Empty = h.Events.Count == 0 ? "No changes yet. Kinetik Stats will list them here as it notices them." : "No changes match." };
+        var feed = new Feed(RowW) { Empty = h.Events.Count == 0 ? "No changes yet. RavenVitals will list them here as it notices them." : "No changes match." };
         int kind = 0; string query = "";
         Action show = () => feed.SetItems(h.Events
             .Where(e => (kind == 0 || e.K == PcHistory.Kinds[kind - 1]) && (query == "" || (e.X + " " + e.V + " " + e.W + " " + e.S).IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0))
@@ -12646,8 +12646,8 @@ class SettingsForm : Form
         show();
         list.Controls.Add(feed);
         Hint(h.Since == DateTime.MaxValue
-            ? "Kinetik Stats takes its first snapshot of this PC a minute after it starts. Until then, this shows what Windows recorded itself."
-            : "Kinetik Stats has been noticing changes since " + h.Since.ToString("d MMMM yyyy") + ". Earlier entries are what Windows recorded itself, and ~ means roughly when.", 44);
+            ? "RavenVitals takes its first snapshot of this PC a minute after it starts. Until then, this shows what Windows recorded itself."
+            : "RavenVitals has been noticing changes since " + h.Since.ToString("d MMMM yyyy") + ". Earlier entries are what Windows recorded itself, and ~ means roughly when.", 44);
 
         Header("Tracking");
         Switch(Icons.Clock, Theme.Accent, "Notice changes", "TrackChanges", "Compares apps, drivers and settings every 3 hours. Kept on this PC only.");
@@ -12812,7 +12812,7 @@ class SettingsForm : Form
         Add(Icons.Info, Theme.Accent, "What's kept", "App names only, never window titles or what's on screen. On this PC, for 400 days.", null);
         Add(Icons.Layers, Theme.Accent, "Clear history", "Deletes every saved day", Btn("Clear…", (s, e) =>
         {
-            if (MessageBox.Show(this, "Delete all saved screen time? This can't be undone.", "Kinetik Stats", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+            if (MessageBox.Show(this, "Delete all saved screen time? This can't be undone.", "RavenVitals", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
             ScreenTime.Clear(); RefreshPage();
         }));
     }
@@ -12834,7 +12834,7 @@ class SettingsForm : Form
         var dots = new AccentPicker(accent, Theme.Light);
         dots.Changed += (s, e) => SetLook(null, dots.Selected);
         Add(Icons.Palette, Theme.Accent, accent == KinetikSuite.Look.WindowsAccent ? "Your Windows accent colour" : accent, "Switches, buttons and the page you're on", dots);
-        Hint("Every Kinetik app uses this theme for its windows and menus: Kinetik Stats, the Hub, Calendar, Clock, Dock, Feeds, Focus, Notes and Weather. Widgets keep their own themes.", 46);
+        Hint("RavenVitals and the other Kinetik apps use this theme for their windows and menus: the Hub, Calendar, Clock, Dock, Feeds, Focus, Notes and Weather. Widgets keep their own themes.", 46);
     }
 
     // Saves the suite's theme and repaints this window in it.
@@ -12858,7 +12858,7 @@ class SettingsForm : Form
         logo.Image = LoadLogo(128);
         logo.Disposed += (s, e) => { if (logo.Image != null) logo.Image.Dispose(); };
         list.Controls.Add(logo);
-        list.Controls.Add(new Label { Text = "Kinetik Stats", Font = Theme.UI(16f, FontStyle.Bold), ForeColor = Theme.Text, AutoSize = false, Size = new Size(RowW, 36), TextAlign = ContentAlignment.MiddleLeft, Margin = new Padding(0, 0, 0, 0) });
+        list.Controls.Add(new Label { Text = "RavenVitals", Font = Theme.UI(16f, FontStyle.Bold), ForeColor = Theme.Text, AutoSize = false, Size = new Size(RowW, 36), TextAlign = ContentAlignment.MiddleLeft, Margin = new Padding(0, 0, 0, 0) });
         Hint("A lightweight stats overlay for the Windows taskbar.", 28);
         Add(Icons.Info, Theme.Accent, "Version", null, new Label { Text = VersionText, AutoSize = false, Size = new Size(120, 24), TextAlign = ContentAlignment.MiddleRight, ForeColor = Theme.Text, BackColor = Theme.Card, Font = Theme.UI(10f) });
         KButton upd = null;
@@ -12868,14 +12868,14 @@ class SettingsForm : Form
             if (newer != null)
             {
                 if (newer.ZipUrl == null || newer.ExeSha == null) { Updates.OpenUrl(newer.Url); return; } // older releases: by hand
-                if (MessageBox.Show(this, "Download Kinetik Stats " + newer.Name + " from GitHub and install it?\n\nKinetik Stats checks the download against the checksum in the release notes, replaces its files and restarts.",
-                    "Kinetik Stats", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+                if (MessageBox.Show(this, "Download RavenVitals " + newer.Name + " from GitHub and install it?\n\nRavenVitals checks the download against the checksum in the release notes, replaces its files and restarts.",
+                    "RavenVitals", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
                 upd.Text = Loc.T("Installing…"); upd.Enabled = false;
                 Updates.Install(newer, err =>
                 {
                     if (upd.IsDisposed) return;
                     upd.Enabled = true; upd.Text = Loc.T("Install") + " " + newer.Name;
-                    MessageBox.Show(this, "The update wasn't installed.\n\n" + err, "Kinetik Stats", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(this, "The update wasn't installed.\n\n" + err, "RavenVitals", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }, this);
                 return;
             }
@@ -12986,7 +12986,7 @@ class SettingsForm : Form
         addBtn.Margin = new Padding(0, 0, 8, 0);
         var resetBtn = Btn("Reset contents", (s, e) =>
         {
-            if (MessageBox.Show(this, "Put the widget's stats back to the default selection and order, and remove its dividers?", "Kinetik Stats", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+            if (MessageBox.Show(this, "Put the widget's stats back to the default selection and order, and remove its dividers?", "RavenVitals", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
             c.WidgetOrder = Settings.DefaultWidgetOrder;
             c.WidgetItems = Settings.DefaultWidgetItems;
             Apply(); RefreshPage();
@@ -13052,7 +13052,7 @@ class SettingsForm : Form
         addBtn.Margin = new Padding(0, 0, 8, 0);
         var resetBtn = Btn("Reset contents", (s, e) =>
         {
-            if (MessageBox.Show(this, "Put the overlay's stats back to the default selection and order, and remove its dividers?", "Kinetik Stats", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+            if (MessageBox.Show(this, "Put the overlay's stats back to the default selection and order, and remove its dividers?", "RavenVitals", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
             c.OverlayOrder = Settings.DefaultOverlayOrder;
             c.OverlayItems = Settings.DefaultOverlayItems;
             Apply(); RefreshPage();
@@ -13156,7 +13156,7 @@ class SettingsForm : Form
         Add(Icons.Globe, Theme.Accent, "Web dashboard", "The same dashboard as a web page, for a browser on this PC or your phone", web);
         var lan = new Toggle { On = c.WebLan };
         lan.Changed += (s, e) => { c.WebLan = lan.On; Apply(); BeginInvoke((Action)RefreshPage); };
-        Add(Icons.Wifi, Theme.Accent, "Allow other devices on my network", "Phones, tablets and PCs on the same network can open it with the link below. Windows may ask to let Kinetik Stats through its firewall.", lan);
+        Add(Icons.Wifi, Theme.Accent, "Allow other devices on my network", "Phones, tablets and PCs on the same network can open it with the link below. Windows may ask to let RavenVitals through its firewall.", lan);
         var port = new NumericUpDown { Minimum = 1024, Maximum = 65535, Value = Math.Max(1024, Math.Min(65535, c.WebPort)), Width = 90, BackColor = Theme.CardHover, ForeColor = Theme.Text, BorderStyle = BorderStyle.FixedSingle };
         Theme.Number(port);
         port.ValueChanged += (s, e) => { c.WebPort = (int)port.Value; Apply(); };
@@ -13175,7 +13175,7 @@ class SettingsForm : Form
         var qr = Btn("QR code", (s, e) => { using (var w = new QrWindow(WebDash.Link(c))) w.ShowDialog(this); }); qr.Margin = new Padding(0, 0, 8, 0);
         var renew = Btn("New link", (s, e) =>
         {
-            if (MessageBox.Show(this, "Make a new link? The old one stops working, so devices using it will need the new one.", "Kinetik Stats", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+            if (MessageBox.Show(this, "Make a new link? The old one stops working, so devices using it will need the new one.", "RavenVitals", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
             c.WebKey = WebDash.NewKey(); Apply(); RefreshPage();
         });
         tools.Controls.Add(open); tools.Controls.Add(copy);
@@ -13190,7 +13190,7 @@ class SettingsForm : Form
     void LoadSettings(Func<bool> load)
     {
         try { if (!load()) return; }
-        catch (Exception ex) { MessageBox.Show(this, "Couldn't load those settings.\n\n" + ex.Message, "Kinetik Stats", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+        catch (Exception ex) { MessageBox.Show(this, "Couldn't load those settings.\n\n" + ex.Message, "RavenVitals", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
         bar.Render(true);
         var b = bar; var p = page;
         BeginInvoke((Action)(() => { Close(); b.OpenSettings(p); }));
@@ -13206,9 +13206,9 @@ class SettingsForm : Form
                 if (languages[i] == c.Language) return;
                 c.Language = languages[i];
                 c.Save();
-                if (MessageBox.Show(this, Loc.T("Restart Kinetik Stats to apply the new language?"), "Kinetik Stats", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes
+                if (MessageBox.Show(this, Loc.T("Restart RavenVitals to apply the new language?"), "RavenVitals", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes
                     && !Program.Restart("--restart --settings General"))
-                    MessageBox.Show(this, Loc.T("Couldn't restart. Close and open Kinetik Stats to apply the new language."), "Kinetik Stats", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(this, Loc.T("Couldn't restart. Close and open RavenVitals to apply the new language."), "RavenVitals", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }, 170));
 
         Header("Behaviour");
@@ -13219,7 +13219,7 @@ class SettingsForm : Form
         Theme.Number(off);
         off.ValueChanged += (s, e) => { c.Offset = (int)off.Value; Apply(); };
         Add(Icons.Spacing, Theme.Accent, "Shift left", "Pixels between the bar and the tray icons", off);
-        Switch(Icons.Monitor, Theme.Accent, "Show stats in the taskbar", "ShowBar", "Turn off to use Kinetik only as the game overlay");
+        Switch(Icons.Monitor, Theme.Accent, "Show stats in the taskbar", "ShowBar", "Turn off to use RavenVitals only as the game overlay");
         Switch(Icons.Chip, Theme.Accent, "Left-click opens Task Manager", "ClickTaskMgr");
         Switch(Icons.Monitor, Theme.Accent, "Hide in fullscreen apps", "HideFullscreen", "Games, videos, presentations and full-screen windows (F11)");
         Switch(Icons.Monitor, Theme.Accent, "Show on all taskbars", "AllTaskbars", "A copy of the bar on every monitor's taskbar, left of its clock");
@@ -13228,7 +13228,7 @@ class SettingsForm : Form
         Switch(Icons.Monitor, Theme.Accent, "Show on the taskbar", "TaskbarButton", "A taskbar button like other running apps. Click it for Settings.");
         var lnk = new Toggle { On = File.Exists(Shortcuts.DesktopPath) };
         lnk.Changed += (s, e) => { if (lnk.On) Shortcuts.CreateDesktop(c.TrayStyle); else Shortcuts.RemoveDesktop(); lnk.On = File.Exists(Shortcuts.DesktopPath); };
-        Add(Icons.Star, Theme.Accent, "Desktop shortcut", "Opens Kinetik Stats, or its Settings if it's already running", lnk);
+        Add(Icons.Star, Theme.Accent, "Desktop shortcut", "Opens RavenVitals, or its Settings if it's already running", lnk);
         Add(Icons.Palette, Theme.Accent, "Icon background", "For the tray icon and the taskbar button",
             Combo(TrayIconArt.Styles.Select(x => x.Key).ToArray(), Math.Max(0, Math.Min(TrayIconArt.Styles.Length - 1, c.TrayStyle)), i =>
             {
@@ -13253,7 +13253,7 @@ class SettingsForm : Form
         Switch((g, r, col) => Icons.Battery(g, r, col, 20), c.BatColor, "Low batteries", "AlertBattery", "When a Bluetooth device or the laptop drops below its warning limit");
         Switch(Icons.Pie, c.DiskColor, "Drive almost full", "AlertDisk", "When the free-space drive drops below its warning limit (at most every 6 hours)");
         Switch(Icons.Signal, c.UpColor, "High ping", "AlertPing", "When ping stays above its warning limit or times out for 30 seconds. Pings even while ping isn't shown.");
-        Add(Icons.Info, Theme.Accent, "Test", "Notifications use Windows' own, so Focus assist and Do not disturb apply", Btn("Send a test", (s, e) => bar.Notify("Kinetik Stats", "Notifications are working.", null)));
+        Add(Icons.Info, Theme.Accent, "Test", "Notifications use Windows' own, so Focus assist and Do not disturb apply", Btn("Send a test", (s, e) => bar.Notify("RavenVitals", "Notifications are working.", null)));
 
         Header("Profiles and backup");
         var names = Profiles.List();
@@ -13265,7 +13265,7 @@ class SettingsForm : Form
         profTools.Controls.Add(Btn("Load", (s, e) => { if (names.Count > 0) LoadSettings(() => Profiles.Load(c, names[pick.SelectedIndex])); }));
         var del = Btn("Delete", (s, e) =>
         {
-            if (names.Count == 0 || MessageBox.Show(this, "Delete the profile \"" + names[pick.SelectedIndex] + "\"?", "Kinetik Stats", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+            if (names.Count == 0 || MessageBox.Show(this, "Delete the profile \"" + names[pick.SelectedIndex] + "\"?", "RavenVitals", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
             Profiles.Delete(names[pick.SelectedIndex]); RefreshPage();
         });
         del.Margin = new Padding(6, 0, 0, 0);
@@ -13280,7 +13280,7 @@ class SettingsForm : Form
             var n = Profiles.Clean(newName.Text);
             if (n == "") { newName.Focus(); return; }
             try { c.Save(); Profiles.Save(c, n); RefreshPage(); }
-            catch (Exception ex) { MessageBox.Show(this, "Couldn't save the profile.\n\n" + ex.Message, "Kinetik Stats", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+            catch (Exception ex) { MessageBox.Show(this, "Couldn't save the profile.\n\n" + ex.Message, "RavenVitals", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
         }, true));
         Add(Icons.Star, Theme.Accent, "Save current settings as a profile", "Give it a name", saveTools);
         var backupTools = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = false, BackColor = Theme.Card, Margin = Padding.Empty };
@@ -13289,7 +13289,7 @@ class SettingsForm : Form
             using (var dlg = new SaveFileDialog { Filter = "Kinetik Stats settings (*.kinetik)|*.kinetik", FileName = "Kinetik Stats settings.kinetik" })
                 if (dlg.ShowDialog(this) == DialogResult.OK)
                     try { c.Save(); File.WriteAllText(dlg.FileName, Profiles.Export(c)); }
-                    catch (Exception ex) { MessageBox.Show(this, "Couldn't save the backup.\n\n" + ex.Message, "Kinetik Stats", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+                    catch (Exception ex) { MessageBox.Show(this, "Couldn't save the backup.\n\n" + ex.Message, "RavenVitals", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
         }));
         var restore = Btn("Restore…", (s, e) =>
         {
@@ -13305,15 +13305,15 @@ class SettingsForm : Form
             try
             {
                 c.Save(); File.WriteAllText(Program.FolderBackup, Profiles.Export(c));
-                MessageBox.Show(this, "Settings backed up to\n" + Program.FolderBackup + "\n\nAfter reinstalling Windows, Kinetik Stats offers to restore them the first time it starts from this folder.", "Kinetik Stats", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, "Settings backed up to\n" + Program.FolderBackup + "\n\nAfter reinstalling Windows, RavenVitals offers to restore them the first time it starts from this folder.", "RavenVitals", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 RefreshPage();
             }
-            catch (Exception ex) { MessageBox.Show(this, "Couldn't save the backup.\n\n" + ex.Message, "Kinetik Stats", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+            catch (Exception ex) { MessageBox.Show(this, "Couldn't save the backup.\n\n" + ex.Message, "RavenVitals", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
         }));
         var folderRestore = Btn("Restore", (s, e) =>
         {
-            if (!File.Exists(Program.FolderBackup)) { MessageBox.Show(this, "There's no backup in the app folder yet.", "Kinetik Stats"); return; }
-            if (MessageBox.Show(this, "Replace the current settings with the backup from " + File.GetLastWriteTime(Program.FolderBackup).ToString("d MMM yyyy, h:mm tt") + "?", "Kinetik Stats", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+            if (!File.Exists(Program.FolderBackup)) { MessageBox.Show(this, "There's no backup in the app folder yet.", "RavenVitals"); return; }
+            if (MessageBox.Show(this, "Replace the current settings with the backup from " + File.GetLastWriteTime(Program.FolderBackup).ToString("d MMM yyyy, h:mm tt") + "?", "RavenVitals", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
             LoadSettings(() => { Profiles.Import(c, File.ReadAllText(Program.FolderBackup)); c.Save(); return true; });
         });
         folderRestore.Margin = new Padding(6, 0, 0, 0);
@@ -13327,7 +13327,7 @@ class SettingsForm : Form
         if (!Program.IsAdmin)
             Add(Icons.Thermo, c.TempColor, "Run as administrator", "Required for an exact CPU temperature", Btn("Restart as admin", (s, e) => Program.RestartAsAdmin(), true));
         else if (!Program.PawnIOInstalled)
-            Add(Icons.Thermo, c.TempColor, "Install the PawnIO driver", "Required for an exact CPU temperature. Restart Kinetik Stats after installing.", Btn("Get PawnIO", (s, e) =>
+            Add(Icons.Thermo, c.TempColor, "Install the PawnIO driver", "Required for an exact CPU temperature. Restart RavenVitals after installing.", Btn("Get PawnIO", (s, e) =>
             {
                 try { Process.Start(new ProcessStartInfo("https://pawnio.eu") { UseShellExecute = true }); } catch { }
             }, true));
@@ -13337,7 +13337,7 @@ class SettingsForm : Form
         Header("Reset");
         Add(Icons.Gear, Theme.Sub, "Restore default settings", "Every option, including the order and custom icons", Btn("Reset", (s, e) =>
         {
-            if (MessageBox.Show(this, "Reset every setting to its default?", "Kinetik Stats", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+            if (MessageBox.Show(this, "Reset every setting to its default?", "RavenVitals", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
             c.ResetToDefaults(); Apply(); RefreshPage();
         }));
     }
