@@ -1,3 +1,11 @@
+# RavenVitals v1.0.1
+
+- **Retargeted to .NET 10 LTS.** .NET 8 reached end of support on 10 November 2026; this build requires the [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0).
+- **Updating from 1.0.0:** install the .NET 10 Desktop Runtime first; Windows may prompt for it when the new build starts.
+- Features, identifiers, settings and the update source are unchanged from 1.0.0.
+
+---
+
 # RavenVitals v1.0.0
 
 First independent release, based on Kinetik Stats v5.0.4.

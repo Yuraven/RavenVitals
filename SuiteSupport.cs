@@ -208,7 +208,7 @@ namespace RavenVitalsSuite
             }
         }
 #if NET
-#pragma warning disable SYSLIB0014 // shortcut: HttpWebRequest still works on .NET 8; move to HttpClient once every suite app is on .NET 8.
+#pragma warning disable SYSLIB0014 // shortcut: HttpWebRequest still works on .NET 10; move to HttpClient once every suite app is on .NET 10.
 #endif
         public static byte[] Get(string url, int limit, string agent, CancellationToken cancel, int timeoutMs = 20000, string accept = null)
         {

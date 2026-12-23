@@ -4,7 +4,7 @@
 // connected Bluetooth devices. Every item can be reordered, given its own icon and colour, and split into groups
 // with dividers. CPU temperature/power come from LibreHardwareMonitorLib (built in) and need admin rights.
 // Also a desktop widget, and a game overlay strip with an FPS counter (read from Windows' graphics ETW events).
-// Right-click the bar for Settings. Build: build.bat (uses the .NET Framework compiler built into Windows).
+// Right-click the bar for Settings. Build: build.bat (needs the .NET 10 SDK).
 //
 // Copyright (C) 2026 Akila Sella Hennedige
 // This program is free software: you can redistribute it and/or modify it under the terms of the GNU General
@@ -12,11 +12,12 @@
 // option) any later version. It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
 // without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the LICENSE
 // file or <https://www.gnu.org/licenses/> for details.
-// Modified 2026-12-22/23: added English / Simplified Chinese language switching, renamed the app to RavenVitals and
-// removed the remaining legacy integration/compatibility layer (see PROVENANCE.md).
+// Modified 2026-12-22/23: added English / Simplified Chinese language switching, renamed the app to RavenVitals,
+// removed the remaining legacy integration/compatibility layer, and retargeted the build to .NET 10 (see PROVENANCE.md).
 #nullable disable
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -42,9 +43,9 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("RavenVitals")]
 [assembly: AssemblyCompany("Akila Sella Hennedige")]
 [assembly: AssemblyCopyright("Copyright © 2026 Akila Sella Hennedige. GNU GPL v3.")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
-[assembly: AssemblyInformationalVersion("1.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyFileVersion("1.0.1.0")]
+[assembly: AssemblyInformationalVersion("1.0.1")]
 // Every native DLL this app imports by name (user32, wlanapi, nvml…) is loaded from System32 only, never from the
 // exe's folder or the current directory, so a planted DLL next to RavenVitals can't hijack it.
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -4866,7 +4867,7 @@ static class StatsShare
                     sec.AddAccessRule(new System.Security.AccessControl.AccessRule<System.IO.MemoryMappedFiles.MemoryMappedFileRights>(
                         new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null), rw, System.Security.AccessControl.AccessControlType.Allow));
                 map = System.IO.MemoryMappedFiles.MemoryMappedFile.CreateOrOpen(MapName, Size, System.IO.MemoryMappedFiles.MemoryMappedFileAccess.ReadWrite);
-                // .NET 8 can't create a mapping with an access list, so it's set right after (this process creates it, so it may).
+                // The managed API can't create a mapping with an access list, so it's set right after (this process creates it, so it may).
                 try { sec.Apply(map.SafeMemoryMappedFileHandle); } catch (Exception e) { Program.Log(e); }
             }
             var bytes = Encoding.UTF8.GetBytes(Serialize(s, inGame));
@@ -10530,6 +10531,7 @@ class Toggle : Control
 {
     bool on;
     public event EventHandler Changed;
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public bool On { get { return on; } set { on = value; Invalidate(); } }
     public Toggle()
     {
@@ -10557,6 +10559,7 @@ class Toggle : Control
 class Swatch : Control
 {
     Color color;
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Color Value { get { return color; } set { color = value; Invalidate(); } }
     public Swatch()
     {
@@ -10587,6 +10590,7 @@ class Slider : Control
         Size = new Size(230, 26); Cursor = Cursors.Hand; BackColor = Theme.Card; TabStop = true;
     }
 
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public int Value
     {
         get { return value; }
@@ -10699,7 +10703,9 @@ class Row : Panel
     readonly Control right;
     bool first = true, last = true;
     static readonly StringFormat Clip = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter };
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public bool First { get { return first; } set { first = value; Invalidate(); } }
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public bool Last { get { return last; } set { last = value; Margin = new Padding(0, 0, 0, value ? 6 : 0); Invalidate(); } }
     public Row(IconFn icon, Color iconColor, string title, string desc, Control right, int width)
     {
@@ -10751,6 +10757,7 @@ class Picker : Control
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
         Size = new Size(width, 30); Cursor = Cursors.Hand; TabStop = true; BackColor = Theme.Card; Font = Theme.UI(9.5f); Theme.FollowParent(this);
     }
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public int SelectedIndex
     {
         get { return sel; }
@@ -12358,7 +12365,7 @@ class SettingsForm : Form
             {
                 if (st == null) return null;
                 var b = new byte[st.Length];
-                st.Read(b, 0, b.Length);
+                st.ReadExactly(b);
                 int count = BitConverter.ToUInt16(b, 4), best = -1, bestSize = 0;
                 for (int i = 0; i < count; i++)
                 {

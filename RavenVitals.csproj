@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- RavenVitals: WinForms on .NET 8. The Windows SDK target brings the media-controls projection (Now playing). -->
+  <!-- RavenVitals: WinForms on .NET 10. The Windows SDK target brings the media-controls projection (Now playing). -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
     <UseWindowsForms>true</UseWindowsForms>
     <LangVersion>latest</LangVersion>

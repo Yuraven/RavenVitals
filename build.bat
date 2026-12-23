@@ -3,8 +3,8 @@ cd /d "%~dp0"
 rem Builds go to C:\RavenVitalsApps (outside OneDrive, exempt from the antivirus); earlier ones to its Old Versions.
 set DEST=C:\RavenVitalsApps\RavenVitals
 set OLD=C:\RavenVitalsApps\Old Versions
-rem Builds RavenVitals.exe on .NET 8: one exe, with LibreHardwareMonitor built in. Needs the .NET 8 SDK
-rem to build, and the .NET 8 Desktop Runtime to run.
+rem Builds RavenVitals.exe on .NET 10: one exe, with LibreHardwareMonitor built in. Needs the .NET 10 SDK
+rem to build, and the .NET 10 Desktop Runtime to run.
 rem "build.bat package" also makes RavenVitals.zip for a release.
 set OUT=%LOCALAPPDATA%\RavenVitals\Build\publish-RavenVitals
 dotnet publish RavenVitals.csproj -c Release -nologo -v q -p:PublishSingleFile=true -o "%OUT%" || exit /b 1

@@ -21,7 +21,7 @@ Every stat can be switched on or off, reordered, restyled and grouped with divid
 
 ![RavenVitals on the taskbar, one-line layout with dividers](screenshots/v3.2/bar-one-line.png)
 
-**Version 1.0.0.** [Download it from Releases](../../releases/latest), or [build from source](#building-from-source).
+**Version 1.0.1.** [Download it from Releases](../../releases/latest), or [build from source](#building-from-source).
 
 ## Contents
 
@@ -216,13 +216,13 @@ RavenVitals can tell you when something needs attention, using Windows' own noti
 
 ## Download and use
 
-1. Download `RavenVitals.zip` from the [Releases](../../releases/latest) page and extract it to a folder of your choice. It contains `RavenVitals.exe`. RavenVitals needs the free [.NET 8 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/8.0) from Microsoft; Windows offers to get it the first time if it's missing.
+1. Download `RavenVitals.zip` from the [Releases](../../releases/latest) page and extract it to a folder of your choice. It contains `RavenVitals.exe`. RavenVitals needs the free [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0) from Microsoft; Windows offers to get it the first time if it's missing.
 2. Run `RavenVitals.exe`. The bar appears on your taskbar next to the tray icons.
 3. **Right-click** the bar and choose **Settings…** to customise it, or **Arrange stats…** to go straight to the order and icons.
 
 It's portable, with no installer: one exe, with the LibreHardwareMonitor library that reads CPU temperature and AMD / Intel GPUs built in. (If you turn on Run at startup as administrator, RavenVitals copies itself to `C:\Program Files\RavenVitals`, so the elevated startup task runs a copy only admins can change.) Settings are saved in the registry at `HKCU\Software\RavenVitals`.
 
-**Updating:** from a RavenVitals build, use **Settings → About → Check for updates**, which installs the new version for you. Or exit, extract the new zip over your old folder and run it again. RavenVitals does not import `KinetikStats` settings, `.kinetik` files, tasks or shortcuts. If you have an older KinetikStats install, remove its old startup task, shortcut and executable yourself. The `lib` folder earlier versions needed can be deleted.
+**Updating:** from a RavenVitals build, use **Settings → About → Check for updates**, which installs the new version for you. Or exit, extract the new zip over your old folder and run it again. If you are updating from 1.0.0, install the .NET 10 Desktop Runtime first; Windows may prompt for it when the new build starts. RavenVitals does not import `KinetikStats` settings, `.kinetik` files, tasks or shortcuts. If you have an older KinetikStats install, remove its old startup task, shortcut and executable yourself. The `lib` folder earlier versions needed can be deleted.
 
 Windows SmartScreen may warn you because the exe isn't code-signed. Click **More info → Run anyway**.
 
@@ -288,7 +288,7 @@ While Base FPS or render latency is shown, games with NVIDIA Reflex measure thei
 ## Requirements
 
 - Windows 10 / 11 (64-bit)
-- The [.NET 8 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/8.0)
+- The [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0)
 - An up-to-date graphics driver for GPU stats. NVIDIA cards are read through the driver's `nvml.dll`, and AMD / Intel cards through LibreHardwareMonitor. Neither needs admin rights.
 
 ### Choosing a GPU
@@ -309,6 +309,10 @@ On PCs with more than one GPU (for example, a desktop card plus the processor's 
 - Ping uses ICMP, which some networks and servers block. If it always shows the warning colour, try another address such as `8.8.8.8`.
 
 ## Version history
+
+### RavenVitals 1.0.1
+
+- Retargeted to .NET 10 LTS. .NET 8 reached end of support on 10 November 2026; RavenVitals now requires the [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0). Features and identifiers are unchanged.
 
 ### RavenVitals 1.0.0
 
@@ -493,7 +497,7 @@ The entries below are the upstream **Kinetik Stats** version history. Changes ma
 
 ## Building from source
 
-It builds with the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) (`global.json` pins it); NuGet fetches LibreHardwareMonitorLib 0.9.6 and its dependencies. Run:
+It builds with the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (`global.json` pins it); NuGet fetches LibreHardwareMonitorLib 0.9.6 and its dependencies. Run:
 
 ```bat
 build.bat
