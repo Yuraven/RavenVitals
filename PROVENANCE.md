@@ -21,6 +21,7 @@ This repository starts with a fresh initial commit and intentionally contains no
 - 2026-12-22: released **RavenVitals 1.0.0**, the first independent release. The app version numbering starts at 1.0.0; the imported source remains Kinetik Stats v5.0.4.
 - 2026-12-22: re-cut the v1.0.0 release with the new identifiers. Its asset is `RavenVitals.zip` containing `RavenVitals.exe`; the earlier `KinetikStats`-named 1.0.0 build must be updated manually.
 - 2026-12-23: retargeted the project from .NET 8 to .NET 10 LTS (`net10.0-windows10.0.19041.0`), updated `global.json` and the build instructions, and released 1.0.1. .NET 8 reached end of support on 2026-11-10; the runtime requirement is now the .NET 10 Desktop Runtime.
+- 2026-12-23: added `README.zh-CN.md`, a complete Simplified Chinese translation of `README.md`, with a language switch at the top of both files.
 - The imported source remains licensed GPL-3.0-or-later; original copyright and upstream attribution are retained.
 
 This repository is not affiliated with or endorsed by the original author.

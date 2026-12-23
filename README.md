@@ -1,3 +1,5 @@
+**English** | [简体中文](README.zh-CN.md)
+
 # RavenVitals: taskbar system monitor, FPS counter and game overlay for Windows
 
 ![RavenVitals: the taskbar bar, game overlay, desktop widget and Settings window](screenshots/social-preview.png)
