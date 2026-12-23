@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal">
+  <Bundle Name="RavenVitals"
+          Version="$(var.Version)"
+          Manufacturer="Yuraven"
+          UpgradeCode="{0BFEF397-DEE4-47D9-BE29-EB216B8983BA}"
+          IconSourceFile="$(var.IconPath)">
+    <BootstrapperApplication Id="RavenVitalsBA">
+      <bal:WixStandardBootstrapperApplication Theme="rtfLicense"
+                                            LicenseFile="$(var.LicenseRtf)"
+                                            SuppressOptionsUI="yes"
+                                            ShowVersion="yes"
+                                            LaunchTarget="[LocalAppDataFolder]Programs\RavenVitals\RavenVitals.exe"
+                                            LaunchWorkingFolder="[LocalAppDataFolder]Programs\RavenVitals" />
+    </BootstrapperApplication>
+    <Chain>
+      <MsiPackage SourceFile="$(var.MsiPath)" />
+    </Chain>
+  </Bundle>
+</Wix>

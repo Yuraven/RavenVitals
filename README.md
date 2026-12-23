@@ -17,13 +17,13 @@ RavenVitals is based on the v5.0.4 source tree of **Kinetik Stats** from the Kin
 
 For gaming, its always-on-top **FPS overlay** shows the frame rate with **1% lows**, a **frame-time graph**, **render latency** and the **base frame rate before DLSS or FSR frame generation**, for DirectX, Vulkan and OpenGL games, without hooking into them. There's also a desktop widget with live graphs, notifications when your PC runs hot, and benchmark recording to CSV.
 
-Every stat can be switched on or off, reordered, restyled and grouped with dividers. It's a small portable app with no installer.
+Every stat can be switched on or off, reordered, restyled and grouped with dividers. It's a small app with per-user EXE and MSI installers, or a portable zip.
 
 > **About this fork:** RavenVitals is maintained by [Yuraven](https://github.com/Yuraven). The original Kinetik Stats was made by Akila Sella Hennedige and released under the GPL. If you run into a bug or have an idea for a feature, please [open an issue](../../issues). Pull requests are welcome too.
 
 ![RavenVitals on the taskbar, one-line layout with dividers](screenshots/v3.2/bar-one-line.png)
 
-**Version 1.0.1.** [Download it from Releases](../../releases/latest), or [build from source](#building-from-source).
+**Version 1.0.2.** [Download it from Releases](../../releases/latest), or [build from source](#building-from-source).
 
 ## Contents
 
@@ -218,15 +218,19 @@ RavenVitals can tell you when something needs attention, using Windows' own noti
 
 ## Download and use
 
-1. Download `RavenVitals.zip` from the [Releases](../../releases/latest) page and extract it to a folder of your choice. It contains `RavenVitals.exe`. RavenVitals needs the free [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0) from Microsoft; Windows offers to get it the first time if it's missing.
+1. Download one of these from the [Releases](../../releases/latest) page:
+   - `RavenVitals-Setup.exe` or `RavenVitals.msi` — installs RavenVitals for the current Windows user in `%LOCALAPPDATA%\Programs\RavenVitals`, adds Start menu and desktop shortcuts, and adds an uninstall entry in Windows Settings → Apps. The installers need no administrator rights. Choose one installer, not both.
+   - `RavenVitals.zip` — portable; extract it to a folder of your choice. It contains `RavenVitals.exe`.
 2. Run `RavenVitals.exe`. The bar appears on your taskbar next to the tray icons.
 3. **Right-click** the bar and choose **Settings…** to customise it, or **Arrange stats…** to go straight to the order and icons.
 
-It's portable, with no installer: one exe, with the LibreHardwareMonitor library that reads CPU temperature and AMD / Intel GPUs built in. (If you turn on Run at startup as administrator, RavenVitals copies itself to `C:\Program Files\RavenVitals`, so the elevated startup task runs a copy only admins can change.) Settings are saved in the registry at `HKCU\Software\RavenVitals`.
+RavenVitals needs the free [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0) from Microsoft. The installers do not bundle it; Windows offers to get it the first time the app starts if it's missing.
 
-**Updating:** from a RavenVitals build, use **Settings → About → Check for updates**, which installs the new version for you. Or exit, extract the new zip over your old folder and run it again. If you are updating from 1.0.0, install the .NET 10 Desktop Runtime first; Windows may prompt for it when the new build starts. RavenVitals does not import `KinetikStats` settings, `.kinetik` files, tasks or shortcuts. If you have an older KinetikStats install, remove its old startup task, shortcut and executable yourself. The `lib` folder earlier versions needed can be deleted.
+The portable zip is still a single exe with the LibreHardwareMonitor library that reads CPU temperature and AMD / Intel GPUs built in; the installers install the same exe and add shortcuts. (If you turn on Run at startup as administrator, RavenVitals copies itself to `C:\Program Files\RavenVitals`, so the elevated startup task runs a copy only admins can change.) Settings are saved in the registry at `HKCU\Software\RavenVitals`.
 
-Windows SmartScreen may warn you because the exe isn't code-signed. Click **More info → Run anyway**.
+**Updating:** installed copies use **Settings → About → Check for updates**; the per-user install folder is writable, so it can replace the exe. Portable copies can also exit, extract the new zip over the old folder and run it again. If you are updating from 1.0.0, install the .NET 10 Desktop Runtime first; Windows may prompt for it when the new build starts. RavenVitals does not import `KinetikStats` settings, `.kinetik` files, tasks or shortcuts. If you have an older KinetikStats install, remove its old startup task, shortcut and executable yourself. The `lib` folder earlier versions needed can be deleted.
+
+Windows SmartScreen may warn you because the exe and installers aren't code-signed. Click **More info → Run anyway**.
 
 ## Settings guide
 
@@ -311,6 +315,10 @@ On PCs with more than one GPU (for example, a desktop card plus the processor's 
 - Ping uses ICMP, which some networks and servers block. If it always shows the warning colour, try another address such as `8.8.8.8`.
 
 ## Version history
+
+### RavenVitals 1.0.2
+
+- New EXE and MSI installers. Both install for the current Windows user in `%LOCALAPPDATA%\Programs\RavenVitals` without administrator rights, add Start menu and desktop shortcuts, and can be removed from Windows Settings → Apps. Choose one installer, not both. The portable zip is still available; the app itself is unchanged.
 
 ### RavenVitals 1.0.1
 
@@ -506,6 +514,8 @@ build.bat
 ```
 
 This produces `RavenVitals.exe`: one exe with the app icon and the sensor library built in. Build files go to `%LOCALAPPDATA%\RavenVitals\Build`, outside OneDrive. `build.bat package` also makes `RavenVitals.zip` for a release.
+
+The installer sources are in `installer/`; `installer/build-installers.ps1` builds the per-user EXE and MSI. It needs WiX 6.0.2. See [installer/README.md](installer/README.md).
 
 ## Feedback
 

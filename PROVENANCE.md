@@ -23,6 +23,7 @@ This repository starts with a fresh initial commit and intentionally contains no
 - 2026-12-23: retargeted the project from .NET 8 to .NET 10 LTS (`net10.0-windows10.0.19041.0`), updated `global.json` and the build instructions, and released 1.0.1. .NET 8 reached end of support on 2026-11-10; the runtime requirement is now the .NET 10 Desktop Runtime.
 - 2026-12-23: added `README.zh-CN.md`, a complete Simplified Chinese translation of `README.md`, with a language switch at the top of both files.
 - 2026-12-23: refreshed the README screenshots and the social preview with captures of RavenVitals 1.0.1 (English UI, Graphite app theme): all ten settings pages, the Mono desktop widget and the Yellow terminal web dashboard. The README icon now uses the current application icon; the old Kinetik wording is no longer present in the README images. These are documentation-only changes; the application and release assets are unchanged.
+- 2026-12-23: added per-user EXE and MSI installers for **RavenVitals 1.0.2**. Both install to `%LOCALAPPDATA%\Programs\RavenVitals` without administrator rights and can be removed from Windows Settings → Apps; the EXE is a Burn bundle that wraps the MSI. The portable zip is still published. The application itself has no feature changes in 1.0.2 apart from the version number.
 - The imported source remains licensed GPL-3.0-or-later; original copyright and upstream attribution are retained.
 
 This repository is not affiliated with or endorsed by the original author.

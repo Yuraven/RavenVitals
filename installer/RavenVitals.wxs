@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="RavenVitals"
+           Manufacturer="Yuraven"
+           Version="$(var.Version)"
+           UpgradeCode="{E6FAD52A-575B-4B53-8AEF-4FE1C88B4392}"
+           Language="1033"
+           Scope="perUser">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of RavenVitals is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseRtf)" />
+    <ui:WixUI Id="WixUI_Minimal" />
+    <Icon Id="RavenVitalsIcon" SourceFile="$(var.IconPath)" />
+    <Property Id="ARPPRODUCTICON" Value="RavenVitalsIcon" />
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsFolder" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="RavenVitals" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+    <StandardDirectory Id="DesktopFolder" />
+    <Feature Id="Main" Title="RavenVitals">
+      <ComponentGroupRef Id="AppFiles" />
+    </Feature>
+  </Package>
+  <Fragment>
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Component Id="MainFiles" Guid="{C3F9BFFF-70DF-4CB5-A12A-2AC526ABF021}">
+        <File Id="RavenVitalsExe" Source="$(var.ExePath)" KeyPath="yes" />
+        <File Id="ReadmeMd" Source="$(var.RepoRoot)\README.md" />
+        <File Id="ProvenanceMd" Source="$(var.RepoRoot)\PROVENANCE.md" />
+        <File Id="ReleaseNotesMd" Source="$(var.RepoRoot)\RELEASE_NOTES.md" />
+        <File Id="LicenseTxt" Source="$(var.RepoRoot)\LICENSE" />
+        <Shortcut Id="StartMenuShortcut"
+                  Directory="ProgramMenuFolder"
+                  Name="RavenVitals"
+                  Description="RavenVitals"
+                  Target="[INSTALLFOLDER]RavenVitals.exe"
+                  WorkingDirectory="INSTALLFOLDER" />
+        <Shortcut Id="DesktopShortcut"
+                  Directory="DesktopFolder"
+                  Name="RavenVitals"
+                  Description="RavenVitals"
+                  Target="[INSTALLFOLDER]RavenVitals.exe"
+                  WorkingDirectory="INSTALLFOLDER" />
+        <RemoveFolder Id="RemoveInstallFolder" On="uninstall" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+</Wix>

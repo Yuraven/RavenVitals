@@ -1,3 +1,11 @@
+# RavenVitals v1.0.2
+
+- **New EXE and MSI installers.** Download `RavenVitals-Setup.exe` or `RavenVitals.msi` (choose one). They install RavenVitals for the current Windows user in `%LOCALAPPDATA%\Programs\RavenVitals` without administrator rights, add Start menu and desktop shortcuts, and can be removed from Windows Settings → Apps.
+- **Portable zip still available.** `RavenVitals.zip` remains the no-installer option.
+- The app itself is unchanged from 1.0.1 apart from the version number. The [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0) is still required and is not bundled in the installers.
+
+---
+
 # RavenVitals v1.0.1
 
 - **Retargeted to .NET 10 LTS.** .NET 8 reached end of support on 10 November 2026; this build requires the [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0).

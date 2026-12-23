@@ -17,13 +17,13 @@ RavenVitals 基于 Kinetik 套件中 **Kinetik Stats** 的 v5.0.4 源码树。�
 
 在游戏方面，它的置顶 **FPS 叠加层**会显示帧率、**1% 低帧**、**帧时间图表**、**渲染延迟**，以及 **DLSS 或 FSR 帧生成前的基础帧率**，支持 DirectX、Vulkan 和 OpenGL 游戏，无需注入游戏。还有带实时图表的桌面小部件、电脑过热时的通知，以及将基准测试记录为 CSV 的功能。
 
-每个监控项都可以开启或关闭、重新排序、修改样式，并用分隔线分组。它是一款无需安装程序的小巧便携应用。
+每个监控项都可以开启或关闭、重新排序、修改样式，并用分隔线分组。它是一款小巧应用，提供按用户安装的 EXE 和 MSI 安装程序，也有便携 zip。
 
 > **关于本分支：** RavenVitals 由 [Yuraven](https://github.com/Yuraven) 维护。原版 Kinetik Stats 由 Akila Sella Hennedige 制作，依据 GPL 发布。如果你遇到 bug 或有功能建议，请[提交 issue](../../issues)。Pull Request 同样欢迎。
 
 ![任务栏上的 RavenVitals，带分隔线的单行布局](screenshots/v3.2/bar-one-line.png)
 
-**版本 1.0.1。** [从 Releases 下载](../../releases/latest)，或[从源码构建](#building-from-source)。
+**版本 1.0.2。** [从 Releases 下载](../../releases/latest)，或[从源码构建](#building-from-source)。
 
 ## 目录
 
@@ -228,15 +228,19 @@ RavenVitals 可以使用 Windows 自身通知提醒需要关注的情况（因�
 <a id="download-and-use"></a>
 ## 下载与使用
 
-1. 从 [Releases](../../releases/latest) 页面下载 `RavenVitals.zip`，解压到任意文件夹。压缩包内有 `RavenVitals.exe`。RavenVitals 需要微软提供的免费 [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0)；如果缺少，Windows 会提示获取。
+1. 从 [Releases](../../releases/latest) 页面下载以下任一文件：
+   - `RavenVitals-Setup.exe` 或 `RavenVitals.msi`：为当前 Windows 用户安装到 `%LOCALAPPDATA%\Programs\RavenVitals`，创建开始菜单和桌面快捷方式，并在 Windows 设置 → 应用 中添加卸载项。安装不需要管理员权限。两种安装包选一个，不要同时安装。
+   - `RavenVitals.zip`：便携版；解压到任意文件夹。压缩包内有 `RavenVitals.exe`。
 2. 运行 `RavenVitals.exe`。状态条会出现在任务栏托盘图标旁。
 3. **右键点击** 状态条，选择 **设置…** 进行自定义，或选择 **排列监控项…** 直接调整顺序和图标。
 
-它是便携式应用，无需安装程序：只有一个 exe，内置读取 CPU 温度和 AMD / Intel GPU 的 LibreHardwareMonitor 库。（如果以管理员权限开启开机启动，RavenVitals 会把自己复制到 `C:\Program Files\RavenVitals`，这样提权计划任务运行的是只有管理员才能更改的副本。）设置保存在注册表 `HKCU\Software\RavenVitals` 中。
+RavenVitals 需要微软提供的免费 [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0)。安装程序不内置运行时；如果缺少，首次启动时 Windows 会提示获取。
 
-**更新：** 在 RavenVitals 中，使用 **设置 → 关于 → 检查更新** 可安装新版本。也可以退出后，将新 zip 解压覆盖旧文件夹再运行。如果从 1.0.0 更新，请先安装 .NET 10 Desktop Runtime；新版本启动时 Windows 也可能提示安装。RavenVitals 不导入 `KinetikStats` 设置、`.kinetik` 文件、任务或快捷方式。如果存在旧的 KinetikStats 安装，请自行移除其启动任务、快捷方式和可执行文件。旧版本需要的 `lib` 文件夹可以删除。
+便携 zip 仍是单个 exe，内置读取 CPU 温度和 AMD / Intel GPU 的 LibreHardwareMonitor 库；安装程序安装同一个 exe 并添加快捷方式。（如果以管理员权限开启开机启动，RavenVitals 会把自己复制到 `C:\Program Files\RavenVitals`，这样提权计划任务运行的是只有管理员才能更改的副本。）设置保存在注册表 `HKCU\Software\RavenVitals` 中。
 
-由于 exe 没有代码签名，Windows SmartScreen 可能会警告。点击 **更多信息 → 仍要运行**。
+**更新：** 安装版使用 **设置 → 关于 → 检查更新**；按用户安装的目录可写，因此可替换 exe。便携版也可以退出后，将新 zip 解压覆盖旧文件夹再运行。如果从 1.0.0 更新，请先安装 .NET 10 Desktop Runtime；新版本启动时 Windows 也可能提示安装。RavenVitals 不导入 `KinetikStats` 设置、`.kinetik` 文件、任务或快捷方式。如果存在旧的 KinetikStats 安装，请自行移除其启动任务、快捷方式和可执行文件。旧版本需要的 `lib` 文件夹可以删除。
+
+由于 exe 和安装包没有代码签名，Windows SmartScreen 可能会警告。点击 **更多信息 → 仍要运行**。
 
 <a id="settings-guide"></a>
 ## 设置指南
@@ -327,6 +331,10 @@ Windows 不向普通应用提供 CPU 温度，因此 RavenVitals 通过内置在
 
 <a id="version-history"></a>
 ## 版本历史
+
+### RavenVitals 1.0.2
+
+- 新增 EXE 和 MSI 安装程序。两者都按当前 Windows 用户安装到 `%LOCALAPPDATA%\Programs\RavenVitals`，不需要管理员权限，创建开始菜单和桌面快捷方式，并可从 Windows 设置 → 应用 卸载。两种安装包选一个，不要同时安装。便携 zip 仍然提供；应用本身没有其他改动。
 
 ### RavenVitals 1.0.1
 
@@ -523,6 +531,8 @@ build.bat
 ```
 
 这会生成 `RavenVitals.exe`：一个内置应用图标和传感器库的 exe。构建文件位于 `%LOCALAPPDATA%\RavenVitals\Build`，在 OneDrive 之外。`build.bat package` 还会生成用于发布的 `RavenVitals.zip`。
+
+安装器源码位于 `installer/`；`installer/build-installers.ps1` 可构建按用户安装的 EXE 和 MSI，需要 WiX 6.0.2。详见 [installer/README.md](installer/README.md)。
 
 <a id="feedback"></a>
 ## 反馈
