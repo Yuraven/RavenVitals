@@ -1,3 +1,10 @@
+# RavenVitals v1.0.3
+
+- **Fixed: longer settings descriptions were cut off.** A settings row now wraps a description onto the lines it needs and grows taller, instead of ending it in an ellipsis. This mainly affected the Simplified Chinese interface, including the "Public IP address" and "Ping address" explanations.
+- The application is otherwise unchanged from 1.0.2. The [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0) is still required and is not bundled in the installers.
+
+---
+
 # RavenVitals v1.0.2
 
 - **New EXE and MSI installers.** Download `RavenVitals-Setup.exe` or `RavenVitals.msi` (choose one). They install RavenVitals for the current Windows user in `%LOCALAPPDATA%\Programs\RavenVitals` without administrator rights, add Start menu and desktop shortcuts, and can be removed from Windows Settings → Apps.

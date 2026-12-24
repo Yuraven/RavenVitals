@@ -5,7 +5,7 @@ param(
     [string]$ExePath,
     [string]$OutDir = (Join-Path $PSScriptRoot 'out'),
     [string]$Wix = 'wix',
-    [string]$Version = '1.0.2'
+    [string]$Version = '1.0.3'
 )
 
 Set-StrictMode -Version Latest

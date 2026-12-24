@@ -23,7 +23,7 @@ Every stat can be switched on or off, reordered, restyled and grouped with divid
 
 ![RavenVitals on the taskbar, one-line layout with dividers](screenshots/v3.2/bar-one-line.png)
 
-**Version 1.0.2.** [Download it from Releases](../../releases/latest), or [build from source](#building-from-source).
+**Version 1.0.3.** [Download it from Releases](../../releases/latest), or [build from source](#building-from-source).
 
 ## Contents
 
@@ -315,6 +315,10 @@ On PCs with more than one GPU (for example, a desktop card plus the processor's 
 - Ping uses ICMP, which some networks and servers block. If it always shows the warning colour, try another address such as `8.8.8.8`.
 
 ## Version history
+
+### RavenVitals 1.0.3
+
+- Fixed longer settings descriptions being cut off. A description now wraps onto the lines it needs and its row grows taller, instead of ending in an ellipsis. This mainly affected the Simplified Chinese interface, including the "Public IP address" and "Ping address" explanations.
 
 ### RavenVitals 1.0.2
 

@@ -23,7 +23,7 @@ RavenVitals 基于 Kinetik 套件中 **Kinetik Stats** 的 v5.0.4 源码树。�
 
 ![任务栏上的 RavenVitals，带分隔线的单行布局](screenshots/v3.2/bar-one-line.png)
 
-**版本 1.0.2。** [从 Releases 下载](../../releases/latest)，或[从源码构建](#building-from-source)。
+**版本 1.0.3。** [从 Releases 下载](../../releases/latest)，或[从源码构建](#building-from-source)。
 
 ## 目录
 
@@ -331,6 +331,10 @@ Windows 不向普通应用提供 CPU 温度，因此 RavenVitals 通过内置在
 
 <a id="version-history"></a>
 ## 版本历史
+
+### RavenVitals 1.0.3
+
+- 修复设置页较长的说明文字被截断的问题。说明现在会按所需行数自动换行，所在行也随之增高，而不再以省略号结尾。此问题主要影响简体中文界面，包括“公网 IP 地址”和“Ping 地址”的说明。
 
 ### RavenVitals 1.0.2
 

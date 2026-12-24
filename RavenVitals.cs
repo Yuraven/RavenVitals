@@ -43,9 +43,9 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("RavenVitals")]
 [assembly: AssemblyCompany("Akila Sella Hennedige")]
 [assembly: AssemblyCopyright("Copyright © 2026 Akila Sella Hennedige. GNU GPL v3.")]
-[assembly: AssemblyVersion("1.0.2.0")]
-[assembly: AssemblyFileVersion("1.0.2.0")]
-[assembly: AssemblyInformationalVersion("1.0.2")]
+[assembly: AssemblyVersion("1.0.3.0")]
+[assembly: AssemblyFileVersion("1.0.3.0")]
+[assembly: AssemblyInformationalVersion("1.0.3")]
 // Every native DLL this app imports by name (user32, wlanapi, nvml…) is loaded from System32 only, never from the
 // exe's folder or the current directory, so a planted DLL next to RavenVitals can't hijack it.
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -10703,6 +10703,7 @@ class Row : Panel
     readonly Control right;
     bool first = true, last = true;
     static readonly StringFormat Clip = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter };
+    static readonly StringFormat Wrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter };
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public bool First { get { return first; } set { first = value; Invalidate(); } }
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -10718,11 +10719,42 @@ class Row : Panel
         {
             // Keeps a control whose size changes (an auto-sizing panel settling on adding, or a button whose text
             // changes) right-aligned and centred, and re-trims the text beside it.
-            Action place = () => { right.Location = new Point(Width - right.Width - 16, (Height - right.Height) / 2); Invalidate(); };
-            right.SizeChanged += (s, e) => place();
+            right.SizeChanged += (s, e) => { PlaceRight(); FitHeight(); };
             right.Anchor = AnchorStyles.Right;
             Controls.Add(right);
-            place();
+            PlaceRight();
+            Resize += (s, e) => PlaceRight();
+        }
+    }
+    void PlaceRight()
+    {
+        if (right == null) return;
+        right.Location = new Point(Width - right.Width - 16, (Height - right.Height) / 2);
+        Invalidate();
+    }
+    float TextWidth
+    {
+        get
+        {
+            float x = 16 + (icon != null ? 34 : 0);
+            return Math.Max(10, (right != null ? right.Left - 12 : Width - 16) - x);
+        }
+    }
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        FitHeight();
+    }
+    // The translation can be longer than the English original. Keep the full description and let the row grow
+    // instead of cutting it off; the right-hand control stays vertically centred beside it.
+    void FitHeight()
+    {
+        if (string.IsNullOrEmpty(desc) || !IsHandleCreated) return;
+        using (var g = CreateGraphics())
+        {
+            var size = g.MeasureString(desc, Theme.UI(8.5f), new SizeF(TextWidth, 0), Wrap);
+            int h = Math.Max(60, (int)Math.Ceiling(32 + size.Height + 10));
+            if (Height != h) Height = h;
         }
     }
     protected override void OnPaint(PaintEventArgs e)
@@ -10736,10 +10768,10 @@ class Row : Panel
         var f = Theme.UI(10f); var sf = Theme.UI(8.5f);
         using (var tb = new SolidBrush(Theme.Text)) using (var sb = new SolidBrush(Theme.Sub))
         {
-            // Text stops short of the control on the right, ending in "…" if it doesn't fit.
-            float w = Math.Max(10, (right != null ? right.Left - 12 : Width - 16) - x);
+            // The title stops short of the control on the right; a longer description wraps onto extra lines.
+            float w = TextWidth;
             if (string.IsNullOrEmpty(desc)) g.DrawString(title, f, tb, new RectangleF(x, (Height - f.GetHeight(g)) / 2, w, f.GetHeight(g) + 2), Clip);
-            else { g.DrawString(title, f, tb, new RectangleF(x, 10, w, 22), Clip); g.DrawString(desc, sf, sb, new RectangleF(x, 32, w, 18), Clip); }
+            else { g.DrawString(title, f, tb, new RectangleF(x, 10, w, 22), Clip); g.DrawString(desc, sf, sb, new RectangleF(x, 32, w, Math.Max(18, Height - 38)), Wrap); }
         }
     }
 }
